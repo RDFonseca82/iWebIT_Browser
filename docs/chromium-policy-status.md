@@ -28,3 +28,11 @@ Os valores devem ser preparados pelo browser, nunca por conteúdo remoto. A pág
 - mostrar claramente quando a política está expirada ou inválida;
 - manter a aplicação da política independente desta página;
 - servir os três ficheiros como recursos internos do Chromium sob uma origem `chrome://` própria do produto.
+
+## PolicyRuntime
+
+PolicyRuntime sincroniza uma política pelo AgentClient, valida-a, prepara o JSON de políticas Chromium e produz o snapshot da página interna.
+
+Se a sincronização falhar mas existir uma política válida em memória, o browser mantém essa política e assinala a ligação como offline. Se não existir política válida, o estado passa a unavailable e a camada Chromium deve impedir a navegação controlada pela política.
+
+O snapshot não inclui IDSync, syncToken ou dados de autenticação.
