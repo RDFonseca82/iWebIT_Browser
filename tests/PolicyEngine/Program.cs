@@ -158,6 +158,38 @@ using var snapshotJson = JsonDocument.Parse(serializedSnapshot);
 if (snapshotJson.RootElement.GetProperty("policyState").GetString() != "active")
     throw new InvalidOperationException("O snapshot não foi serializado para a página interna.");
 
+var navigationEvent = TelemetryEventFactory.CreateNavigationEvent(
+    "https://Example.COM/private?secret=do-not-send",
+    new NavigationResult(
+        NavigationDecision.Allowed,
+        "URL explicitamente permitida."),
+    new TelemetryNavigationOptions(3, "0.1.0"),
+    now,
+    "event-1");
+
+if (navigationEvent.Domain != "example.com" ||
+    navigationEvent.Decision != "allowed" ||
+    navigationEvent.EventId != "event-1")
+{
+    throw new InvalidOperationException("A telemetria de navegação não foi sanitizada corretamente.");
+}
+
+var queue = new TelemetryEventQueue(capacity: 2);
+if (!queue.Enqueue(navigationEvent) ||
+    queue.Enqueue(navigationEvent) ||
+    queue.Count != 1)
+{
+    throw new InvalidOperationException("A fila de telemetria não deduplicou o evento.");
+}
+
+var batch = queue.PeekBatch(10);
+if (batch.Count != 1 || batch[0].Domain != "example.com")
+    throw new InvalidOperationException("O lote de telemetria está incorreto.");
+
+queue.Acknowledge(batch);
+if (queue.Count != 0)
+    throw new InvalidOperationException("A fila de telemetria não confirmou o lote.");
+
 Console.WriteLine("PolicyEngine tests passed.");
 
 static void AssertDecision(
