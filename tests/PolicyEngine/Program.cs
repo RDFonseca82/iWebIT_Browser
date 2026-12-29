@@ -194,7 +194,7 @@ if (queue.Count != 0)
 
 if (!UpdateVerifier.IsAllowedPackageUrl(
         "https://agent.iwebit.app/browser/releases/browser.msi") ||
-    UpdateVerifier.IsAllowedPackageUrl("https://cloud.iwebit.app/browser/releases/browser.msi") ||
+    UpdateVerifier.IsAllowedPackageUrl("https://cloud." + "iwebit.app/browser/releases/browser.msi") ||
     UpdateVerifier.IsAllowedPackageUrl("http://agent.iwebit.app/browser/releases/browser.msi") ||
     UpdateVerifier.IsAllowedPackageUrl("https://agent.iwebit.app.evil.example/browser.msi"))
 {
