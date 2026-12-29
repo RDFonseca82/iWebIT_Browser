@@ -115,6 +115,49 @@ if (managed["URLBlocklist"]!.AsArray().Count != 4 ||
     throw new InvalidOperationException("O mapeamento de políticas Chromium está incorreto.");
 }
 
+var activeSnapshot = PolicyRuntime.BuildSnapshot(
+    document,
+    now,
+    "Ligado ao serviço iWebIT",
+    900);
+
+if (activeSnapshot.PolicyState != "active" ||
+    activeSnapshot.PolicyVersion != 3 ||
+    activeSnapshot.BlocklistCount != 1 ||
+    activeSnapshot.NextSyncAt != now.AddSeconds(900))
+{
+    throw new InvalidOperationException("O snapshot ativo da política está incorreto.");
+}
+
+var expiredSnapshot = PolicyRuntime.BuildSnapshot(
+    expired,
+    now,
+    "Offline",
+    null);
+
+if (expiredSnapshot.PolicyState != "expired" ||
+    expiredSnapshot.ErrorCode != "policy_expired")
+{
+    throw new InvalidOperationException("O estado expirado não foi identificado.");
+}
+
+var invalidSnapshot = PolicyRuntime.BuildSnapshot(
+    malformed,
+    now,
+    "Offline",
+    null);
+
+if (invalidSnapshot.PolicyState != "invalid" ||
+    invalidSnapshot.ErrorCode != "policy_invalid")
+{
+    throw new InvalidOperationException("O estado inválido não foi identificado.");
+}
+
+var serializedSnapshot = PolicyRuntime.SerializeForInternalPage(activeSnapshot);
+using var snapshotJson = JsonDocument.Parse(serializedSnapshot);
+if (snapshotJson.RootElement.GetProperty("policyState").GetString() != "active")
+    throw new InvalidOperationException("O snapshot não foi serializado para a página interna.");
+
 Console.WriteLine("PolicyEngine tests passed.");
 
 static void AssertDecision(
