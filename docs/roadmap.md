@@ -15,6 +15,7 @@
 - associação ao modelo de dispositivos iWebIT;
 - armazenamento protegido por Windows DPAPI;
 - identificador de instalação estável por máquina;
+- serviço Windows runtime com cache offline;
 - MSI empresarial com rollback e assinatura: próximo entregável.
 
 ## Fase 2 — Chromium empresarial
@@ -35,7 +36,9 @@
 - controlo de versão;
 - relatórios de saúde;
 - verificação criptográfica de atualizações;
-- serviço Windows updater com rollback: próximo entregável.
+- verificação criptográfica de atualizações;
+- transação de instalação com rollback;
+- integração final com o serviço Windows updater: depende do payload Chromium.
 
 ## Fase 4 — distribuição empresarial
 
