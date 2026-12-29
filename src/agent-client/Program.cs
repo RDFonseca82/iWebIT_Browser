@@ -94,6 +94,31 @@ public sealed class AgentClient
         return await DeserializeRequiredAsync<PolicyResponse>(response, cancellationToken);
     }
 
+    public async Task<RefreshTokenResponse> RefreshTokenAsync(
+        string deviceId,
+        string syncToken,
+        CancellationToken cancellationToken = default)
+    {
+        RequireCredential(deviceId, nameof(deviceId));
+        RequireCredential(syncToken, nameof(syncToken));
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"{AgentEndpoints.ApiPrefix}/refresh");
+
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", syncToken);
+        request.Headers.Add("X-iWebIT-Device-Id", deviceId);
+
+        using var response = await SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        _logger?.LogInformation(
+            "Token de sincronização renovado: HTTP {StatusCode}.",
+            (int)response.StatusCode);
+
+        return await DeserializeRequiredAsync<RefreshTokenResponse>(response, cancellationToken);
+    }
+
     public async Task SendEventsAsync(
         string deviceId,
         string syncToken,
@@ -383,6 +408,11 @@ public sealed record PolicyResponse(
     [property: JsonPropertyName("expiresAt")] DateTimeOffset? ExpiresAt,
     [property: JsonPropertyName("policy")] JsonElement Policy,
     [property: JsonPropertyName("nextPolicySyncSeconds")] int NextPolicySyncSeconds);
+
+public sealed record RefreshTokenResponse(
+    [property: JsonPropertyName("success")] bool Success,
+    [property: JsonPropertyName("syncToken")] string SyncToken,
+    [property: JsonPropertyName("expiresInSeconds")] int ExpiresInSeconds);
 
 public sealed record BrowserEvent(
     [property: JsonPropertyName("eventId")] string EventId,
