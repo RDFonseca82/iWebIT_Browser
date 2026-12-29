@@ -47,6 +47,10 @@ jobs:
         shell: bash
         run: dotnet build src/windows-bootstrapper/IWebIT.SecureBrowser.WindowsBootstrapper.csproj --configuration Release
 
+      - name: Compile browser discovery component
+        shell: bash
+        run: dotnet build src/browser-discovery/IWebIT.WebControl.BrowserDiscovery.csproj --configuration Release
+
       - name: Compile Windows runtime service
         shell: bash
         run: dotnet build src/windows-runtime/IWebIT.SecureBrowser.WindowsRuntime.csproj --configuration Release
