@@ -4,8 +4,7 @@
       Manufacturer="iWebIT"
       Version="$(var.ProductVersion)"
       UpgradeCode="{A2A8D7F2-0C35-4E1D-9F3C-C3A1D0B6A9E1}"
-      Scope="perMachine"
-      Platform="x64">
+      Scope="perMachine">
 
     <SummaryInformation Description="iWebIT Web Control Agent" Manufacturer="iWebIT" />
     <MajorUpgrade DowngradeErrorMessage="Já está instalada uma versão mais recente do iWebIT Web Control." />

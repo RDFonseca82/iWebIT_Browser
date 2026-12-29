@@ -213,7 +213,7 @@ public static class Program
             var architecture = Environment.Is64BitOperatingSystem ? "x64" : "x86";
             var request = new EnrollmentRequest(
                 idSync,
-                Environment.MachineName,
+                GetDnsHostName(),
                 "Windows",
                 Environment.OSVersion.VersionString,
                 "0.1.0",
@@ -242,6 +242,21 @@ public static class Program
             string.Equals(value, name, StringComparison.OrdinalIgnoreCase));
 
         return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
+    }
+
+    private static string GetDnsHostName()
+    {
+        try
+        {
+            return System.Net.Dns.GetHostEntry(Environment.MachineName)
+                .HostName
+                .TrimEnd('.');
+        }
+        catch
+        {
+            return Environment.GetEnvironmentVariable("COMPUTERNAME")
+                ?? Environment.MachineName;
+        }
     }
 
     private static string CreateInstallationId(string architecture)
@@ -298,7 +313,8 @@ public sealed record BrowserEvent(
     [property: JsonPropertyName("telemetrySource")] string? TelemetrySource = null,
     [property: JsonPropertyName("extensionVersion")] string? ExtensionVersion = null,
     [property: JsonPropertyName("activeSeconds")] int? ActiveSeconds = null,
-    [property: JsonPropertyName("reason")] string? Reason = null);
+    [property: JsonPropertyName("reason")] string? Reason = null,
+    [property: JsonPropertyName("hostname")] string? Hostname = null);
 
 public sealed record UpdateResponse(
     [property: JsonPropertyName("available")] bool Available,
