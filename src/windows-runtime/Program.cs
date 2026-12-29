@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace iWebIT.SecureBrowser.WindowsRuntime;
+namespace iWebIT.WebControl.WindowsRuntime;
 
 public static class Program
 {
@@ -19,8 +19,8 @@ public static class Program
             options.ServiceName = "iWebIT Web Control Runtime";
         });
 
-        builder.Services.AddSingleton<iWebIT.SecureBrowser.AgentClient.AgentClient>();
-        builder.Services.AddSingleton<iWebIT.SecureBrowser.WindowsEnrollment.EnrollmentStateStore>();
+        builder.Services.AddSingleton<iWebIT.WebControl.AgentClient.AgentClient>();
+        builder.Services.AddSingleton<iWebIT.WebControl.WindowsEnrollment.EnrollmentStateStore>();
         builder.Services.AddSingleton<PolicyCacheStore>();
         builder.Services.AddSingleton<WindowsNativeBrowserPolicyApplier>();
         builder.Services.AddSingleton<iWebIT.WebControl.BrowserDiscovery.WindowsBrowserDiscovery>();
