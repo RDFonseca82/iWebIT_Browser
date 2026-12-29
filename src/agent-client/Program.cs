@@ -274,7 +274,8 @@ public sealed record PolicyResponse(
     [property: JsonPropertyName("policyVersion")] int PolicyVersion,
     [property: JsonPropertyName("issuedAt")] DateTimeOffset IssuedAt,
     [property: JsonPropertyName("expiresAt")] DateTimeOffset? ExpiresAt,
-    [property: JsonPropertyName("policy")] JsonElement Policy);
+    [property: JsonPropertyName("policy")] JsonElement Policy,
+    [property: JsonPropertyName("nextPolicySyncSeconds")] int NextPolicySyncSeconds);
 
 public sealed record BrowserEvent(
     [property: JsonPropertyName("eventId")] string EventId,
