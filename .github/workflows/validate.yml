@@ -35,6 +35,10 @@ jobs:
         shell: bash
         run: dotnet build src/agent-client/IWebIT.SecureBrowser.AgentClient.csproj --configuration Release
 
+      - name: Run local policy tests
+        shell: bash
+        run: dotnet run --project tests/PolicyEngine/PolicyEngine.Tests.csproj --configuration Release
+
       - name: Check documentation links and whitespace
         shell: bash
         run: |
@@ -44,4 +48,5 @@ jobs:
           test -f docs/architecture.md
           test -f docs/idsync-enrollment.md
           test -f docs/agent-sync.md
+          test -f docs/policy-engine.md
           test -f docs/roadmap.md
