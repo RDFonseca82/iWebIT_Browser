@@ -26,6 +26,15 @@ jobs:
           jq empty config/endpoints.json
           jq empty src/management/policy.schema.json
 
+      - name: Build Agent API client
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Compile Windows client
+        shell: bash
+        run: dotnet build src/agent-client/IWebIT.SecureBrowser.AgentClient.csproj --configuration Release
+
       - name: Check documentation links and whitespace
         shell: bash
         run: |
