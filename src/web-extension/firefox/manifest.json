@@ -1,0 +1,14 @@
+{
+  "manifest_version": 2,
+  "name": "iWebIT Web Control",
+  "description": "Telemetria e controlo empresarial iWebIT.",
+  "version": "0.1.0",
+  "permissions": ["webNavigation", "tabs", "nativeMessaging", "downloads", "<all_urls>"],
+  "background": { "scripts": ["background.js"] },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "web-control@iwebit.app",
+      "strict_min_version": "78.0"
+    }
+  }
+}

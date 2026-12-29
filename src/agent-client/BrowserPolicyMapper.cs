@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 
 namespace iWebIT.SecureBrowser.AgentClient;
 
-public static class ChromiumPolicyMapper
+public static class BrowserPolicyMapper
 {
     public static JsonObject ToManagedPolicy(
         BrowserPolicyDocument document,

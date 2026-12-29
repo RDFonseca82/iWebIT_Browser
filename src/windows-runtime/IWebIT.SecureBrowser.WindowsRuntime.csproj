@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../agent-client/IWebIT.SecureBrowser.AgentClient.csproj" />
+    <ProjectReference Include="../browser-discovery/IWebIT.WebControl.BrowserDiscovery.csproj" />
     <ProjectReference Include="../windows-enrollment/IWebIT.SecureBrowser.WindowsEnrollment.csproj" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="8.0.1" />

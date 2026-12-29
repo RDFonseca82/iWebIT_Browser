@@ -1,0 +1,9 @@
+{
+  "name": "com.iwebit.webcontrol",
+  "description": "iWebIT Web Control Native Messaging host",
+  "path": "C:\\Program Files\\iWebIT\\Web Control\\iwebit-webcontrol-native-host.exe",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://EXTENSION_ID/"
+  ]
+}

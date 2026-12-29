@@ -26,7 +26,7 @@ public sealed class PolicyRuntime
 
     public BrowserPolicyDocument? CurrentPolicy { get; private set; }
 
-    public JsonObject? CurrentChromiumPolicy { get; private set; }
+    public JsonObject? CurrentManagedPolicy { get; private set; }
 
     public async Task<PolicyRuntimeSnapshot> SynchronizeAsync(
         string deviceId,
@@ -49,7 +49,7 @@ public sealed class PolicyRuntime
                 response.ExpiresAt);
 
             CurrentPolicy = document;
-            CurrentChromiumPolicy = ChromiumPolicyMapper.ToManagedPolicy(document, now);
+            CurrentManagedPolicy = BrowserPolicyMapper.ToManagedPolicy(document, now);
 
             return BuildSnapshot(
                 document,

@@ -1,6 +1,7 @@
 using iWebIT.SecureBrowser.AgentClient;
 using AgentApiClient = iWebIT.SecureBrowser.AgentClient.AgentClient;
 using iWebIT.SecureBrowser.WindowsEnrollment;
+using iWebIT.WebControl.BrowserDiscovery;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -15,17 +16,20 @@ public sealed class RuntimeWorker : BackgroundService
     private readonly EnrollmentStateStore _enrollmentStore;
     private readonly PolicyCacheStore _cacheStore;
     private readonly ILogger<RuntimeWorker> _logger;
+    private readonly WindowsBrowserDiscovery _browserDiscovery;
 
     public RuntimeWorker(
         AgentApiClient agentClient,
         EnrollmentStateStore enrollmentStore,
         PolicyCacheStore cacheStore,
-        ILogger<RuntimeWorker> logger)
+        ILogger<RuntimeWorker> logger,
+        WindowsBrowserDiscovery browserDiscovery)
     {
         _agentClient = agentClient;
         _enrollmentStore = enrollmentStore;
         _cacheStore = cacheStore;
         _logger = logger;
+        _browserDiscovery = browserDiscovery;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -86,7 +90,7 @@ public sealed class RuntimeWorker : BackgroundService
                 return FailureRetry;
             }
 
-            var managedPolicy = ChromiumPolicyMapper.ToManagedPolicy(
+            var managedPolicy = BrowserPolicyMapper.ToManagedPolicy(
                 document,
                 DateTimeOffset.UtcNow);
 
@@ -97,6 +101,8 @@ public sealed class RuntimeWorker : BackgroundService
                 response.NextPolicySyncSeconds);
 
             _cacheStore.Save(response, managedPolicy, snapshot);
+
+            await ReportBrowserInventoryAsync(state, response.PolicyVersion, cancellationToken);
 
             _logger.LogInformation(
                 "Política {PolicyVersion} sincronizada e guardada em cache.",
@@ -116,5 +122,44 @@ public sealed class RuntimeWorker : BackgroundService
                 "Não foi possível sincronizar a política. A cache local mantém-se ativa.");
             return FailureRetry;
         }
+    }
+    
+    private async Task ReportBrowserInventoryAsync(
+        EnrollmentState state,
+        int policyVersion,
+        CancellationToken cancellationToken)
+    {
+        var discovery = _browserDiscovery.Discover();
+        var events = discovery.Browsers.Select(browser => new BrowserEvent(
+            Guid.NewGuid().ToString("N"),
+            "browser_detected",
+            discovery.DiscoveredAtUtc,
+            null,
+            null,
+            policyVersion,
+            browser.Version ?? "unknown",
+            Environment.UserName,
+            browser.Family,
+            browser.Engine,
+            browser.Channel,
+            browser.ExecutablePath,
+            browser.CanApplyPolicies,
+            browser.CanCollectTelemetry,
+            browser.ManagementMode,
+            browser.PolicyAdapter,
+            browser.TelemetrySource)).ToArray();
+
+        if (events.Length > 0)
+        {
+            await _agentClient.SendEventsAsync(
+                state.DeviceId,
+                state.SyncToken,
+                events,
+                cancellationToken);
+        }
+
+        _logger.LogInformation(
+            "Inventário Web Control atualizado: {BrowserCount} browsers detetados.",
+            discovery.Browsers.Count);
     }
 }
