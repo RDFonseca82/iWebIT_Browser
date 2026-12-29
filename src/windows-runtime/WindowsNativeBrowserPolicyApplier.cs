@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.Win32;
+using Microsoft.Extensions.Logging;
 using iWebIT.WebControl.BrowserDiscovery;
 
 namespace iWebIT.SecureBrowser.WindowsRuntime;
