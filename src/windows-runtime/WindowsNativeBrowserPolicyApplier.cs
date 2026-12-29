@@ -53,11 +53,8 @@ public sealed class WindowsNativeBrowserPolicyApplier
                 blocked.UnionWith(await ReadCategoryFeedAsync(category, feedUrl, cancellationToken));
         }
 
-        foreach (var category in ReadCategoryDomains(rawPolicy, "customCategories"))
-            blocked.UnionWith(category);
-
-        foreach (var category in ReadCategoryDomains(rawPolicy, "categoryExceptions"))
-            allowed.UnionWith(category);
+        blocked.UnionWith(ReadCategoryDomains(rawPolicy, "customCategories"));
+        allowed.UnionWith(ReadCategoryDomains(rawPolicy, "categoryExceptions"));
 
         blocked.ExceptWith(allowed);
 
