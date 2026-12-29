@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Nodes;
 
-namespace iWebIT.SecureBrowser.AgentClient;
+namespace iWebIT.WebControl.AgentClient;
 
 public sealed record PolicyRuntimeSnapshot(
     [property: JsonPropertyName("policyState")] string PolicyState,
