@@ -57,9 +57,7 @@ public static class Program
                 enrollment.DeviceId!,
                 enrollment.SyncToken!,
                 enrollment.PolicyVersion,
-                DateTimeOffset.UtcNow,
-                installationId,
-                BrowserVersion);
+                DateTimeOffset.UtcNow);
 
             new EnrollmentStateStore().Save(state);
 
