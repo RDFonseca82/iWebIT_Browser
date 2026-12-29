@@ -74,6 +74,21 @@ public static class ChromiumPolicyMapper
             };
         }
 
+        if (policy.Extensions is not null)
+        {
+            if (policy.Extensions.Allowlist is not null)
+                managed["ExtensionInstallAllowlist"] =
+                    ToStringArray(policy.Extensions.Allowlist);
+
+            if (policy.Extensions.Blocklist is not null)
+                managed["ExtensionInstallBlocklist"] =
+                    ToStringArray(policy.Extensions.Blocklist);
+
+            if (policy.Extensions.ForceInstall is not null)
+                managed["ExtensionInstallForcelist"] =
+                    ToStringArray(policy.Extensions.ForceInstall);
+        }
+
         return managed;
     }
 
