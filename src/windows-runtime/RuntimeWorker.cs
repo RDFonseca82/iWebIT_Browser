@@ -77,6 +77,18 @@ public sealed class RuntimeWorker : BackgroundService
 
         try
         {
+            var refreshed = await _agentClient.RefreshTokenAsync(
+                state.DeviceId,
+                state.SyncToken,
+                cancellationToken);
+
+            state = state with { SyncToken = refreshed.SyncToken };
+            _enrollmentStore.Save(state);
+
+            _logger.LogInformation(
+                "Token de sincronização renovado. Expira em {ExpiresInSeconds} segundos.",
+                refreshed.ExpiresInSeconds);
+
             var response = await _agentClient.GetPolicyAsync(
                 state.DeviceId,
                 state.SyncToken,
