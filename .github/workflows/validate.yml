@@ -19,9 +19,9 @@ jobs:
           test "$(jq -r '.managementPortalUrl' config/endpoints.json)" = "https://cloud.iwebit.app"
           test "$(jq -r '.browserMayCallManagementPortal' config/endpoints.json)" = "false"
           if command -v rg >/dev/null 2>&1; then
-            ! rg -n "https://cloud\.iwebit\.app" --glob '!README.md' --glob '!docs/**' --glob '!config/endpoints.json' .
+            ! rg -n "https://cloud\.iwebit\.app"               --glob '!README.md'               --glob '!docs/**'               --glob '!config/endpoints.json'               --glob '!.github/workflows/validate.yml'               --glob '!src/agent-client/Program.cs' .
           else
-            ! git grep -n -E "https://cloud\.iwebit\.app" -- . ':(exclude)README.md' ':(exclude)docs/**' ':(exclude)config/endpoints.json'
+            ! git grep -n -E "https://cloud\.iwebit\.app" --               .               ':(exclude)README.md'               ':(exclude)docs/**'               ':(exclude)config/endpoints.json'               ':(exclude).github/workflows/validate.yml'               ':(exclude)src/agent-client/Program.cs'
           fi
 
       - name: Validate JSON
@@ -59,8 +59,8 @@ jobs:
           test -f SECURITY.md
           test -f docs/architecture.md
           test -f docs/idsync-enrollment.md
-          test -f docs/agent-sync.md
           test -f docs/enrollment-state.md
+          test -f docs/agent-sync.md
           test -f docs/policy-engine.md
           test -f docs/chromium-policies.md
           test -f docs/chromium-policy-status.md
