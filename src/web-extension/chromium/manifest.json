@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "iWebIT Web Control",
+  "description": "Telemetria e controlo empresarial iWebIT.",
+  "version": "0.1.0",
+  "permissions": ["webNavigation", "tabs", "nativeMessaging", "downloads"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" }
+}
