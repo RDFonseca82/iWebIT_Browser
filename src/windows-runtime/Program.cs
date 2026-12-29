@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace iWebIT.SecureBrowser.WindowsRuntime;
 
@@ -8,6 +9,10 @@ public static class Program
     public static async Task Main(string[] args)
     {
         var builder = Host.CreateApplicationBuilder(args);
+
+        builder.Logging.ClearProviders();
+        builder.Logging.SetMinimumLevel(LogLevel.Information);
+        builder.Logging.AddProvider(new DiagnosticFileLoggerProvider());
 
         builder.Services.AddWindowsService(options =>
         {
@@ -22,6 +27,24 @@ public static class Program
         builder.Services.AddHostedService<RuntimeWorker>();
         builder.Services.AddHostedService<TelemetryPipeWorker>();
 
-        await builder.Build().RunAsync();
+        using var host = builder.Build();
+        var logger = host.Services.GetRequiredService<ILoggerFactory>()
+            .CreateLogger("iWebIT.WebControl.Runtime");
+
+        logger.LogInformation(
+            "Web Control Runtime iniciado. Hostname={Hostname}, User={User}, Version={Version}.",
+            Environment.MachineName,
+            Environment.UserName,
+            typeof(Program).Assembly.GetName().Version?.ToString() ?? "unknown");
+
+        try
+        {
+            await host.RunAsync();
+        }
+        catch (Exception exception)
+        {
+            logger.LogCritical(exception, "O Web Control Runtime terminou inesperadamente.");
+            throw;
+        }
     }
 }
