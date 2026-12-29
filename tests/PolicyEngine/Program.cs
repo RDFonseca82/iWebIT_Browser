@@ -95,7 +95,11 @@ var managed = ChromiumPolicyMapper.ToManagedPolicy(
         IncognitoMode = "disabled",
         GuestMode = "disabled",
         DevTools = "disabled",
-        Downloads = "blocked"
+        Downloads = "blocked",
+        Extensions = new BrowserExtensionPolicy(
+            Allowlist: new[] { "abcdefghijklmnopabcdefghijklmnop" },
+            Blocklist: new[] { "blockedextensionid" },
+            ForceInstall: new[] { "forceextensionid;https://updates.example.test/service" })
     });
 
 if (managed["URLBlocklist"]!.AsArray().Count != 4 ||
@@ -103,7 +107,10 @@ if (managed["URLBlocklist"]!.AsArray().Count != 4 ||
     managed["IncognitoModeAvailability"]!.GetValue<int>() != 1 ||
     managed["BrowserGuestModeEnabled"]!.GetValue<bool>() ||
     managed["DeveloperToolsAvailability"]!.GetValue<int>() != 2 ||
-    managed["DownloadRestrictions"]!.GetValue<int>() != 3)
+    managed["DownloadRestrictions"]!.GetValue<int>() != 3 ||
+    managed["ExtensionInstallAllowlist"]!.AsArray().Count != 1 ||
+    managed["ExtensionInstallBlocklist"]!.AsArray().Count != 1 ||
+    managed["ExtensionInstallForcelist"]!.AsArray().Count != 1)
 {
     throw new InvalidOperationException("O mapeamento de políticas Chromium está incorreto.");
 }
