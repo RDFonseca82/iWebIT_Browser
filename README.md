@@ -1,4 +1,4 @@
-# iWebIT Browser Control Agent
+# iWebIT Web Control Agent
 
 Agente Windows empresarial integrado com a plataforma iWebIT para descobrir, configurar e monitorizar browsers instalados no computador.
 
@@ -48,7 +48,7 @@ agent.iwebit.app
                          │
                          │ HTTPS
                          ▼
-iWebIT Browser Control Agent
+iWebIT Web Control Agent
   serviço Windows + descoberta + adapters + fila offline
           │                         │
           │ Native Messaging        │ políticas empresariais
