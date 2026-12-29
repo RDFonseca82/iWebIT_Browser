@@ -1,0 +1,24 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+namespace iWebIT.SecureBrowser.WindowsRuntime;
+
+public static class Program
+{
+    public static async Task Main(string[] args)
+    {
+        var builder = Host.CreateApplicationBuilder(args);
+
+        builder.Services.AddWindowsService(options =>
+        {
+            options.ServiceName = "iWebIT Secure Browser Runtime";
+        });
+
+        builder.Services.AddSingleton<iWebIT.SecureBrowser.AgentClient.AgentClient>();
+        builder.Services.AddSingleton<iWebIT.SecureBrowser.WindowsEnrollment.EnrollmentStateStore>();
+        builder.Services.AddSingleton<PolicyCacheStore>();
+        builder.Services.AddHostedService<RuntimeWorker>();
+
+        await builder.Build().RunAsync();
+    }
+}
