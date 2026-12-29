@@ -198,7 +198,7 @@ public sealed class WindowsNativeBrowserPolicyApplier
             .Where(static value => !string.IsNullOrWhiteSpace(value))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Take(1000)
-            .Select((value, index) => (Name: index.ToString(), Value: value))
+            .Select((value, index) => (Name: (index + 1).ToString(), Value: value))
             .ToArray();
 
         if (normalized.Length == 0)
