@@ -286,7 +286,13 @@ public sealed record BrowserEvent(
     [property: JsonPropertyName("decision")] string? Decision,
     [property: JsonPropertyName("policyVersion")] int PolicyVersion,
     [property: JsonPropertyName("browserVersion")] string BrowserVersion,
-    [property: JsonPropertyName("userName")] string? UserName = null);
+    [property: JsonPropertyName("userName")] string? UserName = null,
+    [property: JsonPropertyName("browserFamily")] string? BrowserFamily = null,
+    [property: JsonPropertyName("browserEngine")] string? BrowserEngine = null,
+    [property: JsonPropertyName("browserChannel")] string? BrowserChannel = null,
+    [property: JsonPropertyName("executablePath")] string? ExecutablePath = null,
+    [property: JsonPropertyName("canApplyPolicies")] bool? CanApplyPolicies = null,
+    [property: JsonPropertyName("canCollectTelemetry")] bool? CanCollectTelemetry = null);
 
 public sealed record UpdateResponse(
     [property: JsonPropertyName("available")] bool Available,
