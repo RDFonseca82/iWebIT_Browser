@@ -1,9 +1,9 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using iWebIT.SecureBrowser.AgentClient;
+using iWebIT.WebControl.AgentClient;
 
-namespace iWebIT.SecureBrowser.WindowsRuntime;
+namespace iWebIT.WebControl.WindowsRuntime;
 
 public sealed class PolicyCacheStore
 {
