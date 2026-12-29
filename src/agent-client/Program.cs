@@ -7,7 +7,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace iWebIT.SecureBrowser.AgentClient;
+namespace iWebIT.WebControl.AgentClient;
 
 public static class AgentEndpoints
 {
@@ -275,7 +275,7 @@ public static class Program
     {
         if (!args.Contains("enroll", StringComparer.OrdinalIgnoreCase))
         {
-            Console.Error.WriteLine("Uso: iWebIT.SecureBrowser.AgentClient.exe enroll --idsync <IDSync>");
+            Console.Error.WriteLine("Uso: iWebIT.WebControl.AgentClient.exe enroll --idsync <IDSync>");
             return 2;
         }
 
