@@ -65,4 +65,5 @@ jobs:
           test -f src/chromium-ui/policy-status.css
           test -f src/chromium-ui/policy-status.js
           ! rg -n "agent\\.iwebit\\.app|cloud\\.iwebit\\.app|fetch\\(|XMLHttpRequest" src/chromium-ui
+          ! rg -n "script_linux\\.php|script_api\\.php" src installer tests
           test -f docs/roadmap.md
