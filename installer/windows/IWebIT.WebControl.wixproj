@@ -3,7 +3,7 @@
     <OutputType>Package</OutputType>
     <Platform>x64</Platform>
     <EnableDefaultItems>true</EnableDefaultItems>
-    <DefineConstants>ProductVersion=$(ProductVersion);RuntimePublishDir=$(RuntimePublishDir);BootstrapperPublishDir=$(BootstrapperPublishDir)</DefineConstants>
+    <DefineConstants>ProductVersion=$(ProductVersion);RuntimePublishDir=$(RuntimePublishDir);BootstrapperPublishDir=$(BootstrapperPublishDir);NativeHostPublishDir=$(NativeHostPublishDir)</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
