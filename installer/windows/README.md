@@ -1,23 +1,28 @@
 # Windows installer flow
 
-O instalador final será um MSI empresarial. Antes de instalar os binários funcionais, o bootstrapper deve executar o enrollment por IDSync através de `https://agent.iwebit.app`.
+O instalador final será um MSI empresarial. Antes de instalar os binários funcionais, o bootstrapper deve:
+
+1. validar o IDSync no `agent.iwebit.app`;
+2. obter a empresa e o dispositivo;
+3. guardar o estado de enrollment protegido pelo Windows DPAPI;
+4. só depois permitir que o MSI continue.
 
 ## Regra
 
-Se o enrollment falhar, o MSI não pode continuar.
+Se o enrollment ou o armazenamento protegido falhar, o MSI não pode continuar.
 
 ```powershell
-.\Bootstrapper.ps1 -IdSync "IDSYNC_DA_EMPRESA"
+.\iWebIT.SecureBrowser.WindowsBootstrapper.exe enroll -idsync "IDSYNC_DA_EMPRESA"
 ```
 
 Em distribuição silenciosa:
 
 ```powershell
-.\Bootstrapper.ps1 -IdSync $env:IWEBIT_IDSYNC
+.\iWebIT.SecureBrowser.WindowsBootstrapper.exe enroll -idsync $env:IWEBIT_IDSYNC
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 msiexec.exe /i .\iWebITSecureBrowser.msi /qn
 ```
 
-O IDSync deve ser obtido a partir do fluxo existente da iWebIT. Não deve ser embutido no MSI, no repositório, no nome do ficheiro ou em logs.
+O IDSync não é guardado. O resultado do enrollment é escrito no armazenamento protegido do Windows.
 
-A integração real do bootstrapper com o MSI será feita quando o endpoint de enrollment do Agent API estiver disponível.
+A integração final com o MSI será feita através de um bootstrapper assinado ou de uma custom action controlada, mantendo o rollback caso qualquer passo falhe.
