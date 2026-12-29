@@ -14,7 +14,7 @@ public sealed class DiagnosticFileLoggerProvider : ILoggerProvider
     public DiagnosticFileLoggerProvider()
     {
         _directory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
             "iWebIT",
             "Web Control",
             "Logs");
