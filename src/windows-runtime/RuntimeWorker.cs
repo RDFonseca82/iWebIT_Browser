@@ -129,25 +129,36 @@ public sealed class RuntimeWorker : BackgroundService
         int policyVersion,
         CancellationToken cancellationToken)
     {
+        var activeUsers = WindowsSessionUsers.GetActiveUserNames();
+        if (activeUsers.Count == 0)
+        {
+            _logger.LogInformation(
+                "Inventário adiado: ainda não existe uma sessão de utilizador Windows ativa.");
+            return;
+        }
+
         var discovery = _browserDiscovery.Discover();
-        var events = discovery.Browsers.Select(browser => new BrowserEvent(
-            Guid.NewGuid().ToString("N"),
-            "browser_detected",
-            discovery.DiscoveredAtUtc,
-            null,
-            null,
-            policyVersion,
-            browser.Version ?? "unknown",
-            Environment.UserName,
-            browser.Family,
-            browser.Engine,
-            browser.Channel,
-            browser.ExecutablePath,
-            browser.CanApplyPolicies,
-            browser.CanCollectTelemetry,
-            browser.ManagementMode,
-            browser.PolicyAdapter,
-            browser.TelemetrySource)).ToArray();
+        var events = activeUsers
+            .SelectMany(userName => discovery.Browsers.Select(browser => new BrowserEvent(
+                Guid.NewGuid().ToString("N"),
+                "browser_detected",
+                discovery.DiscoveredAtUtc,
+                null,
+                null,
+                policyVersion,
+                browser.Version ?? "unknown",
+                userName,
+                browser.Family,
+                browser.Engine,
+                browser.Channel,
+                browser.ExecutablePath,
+                browser.CanApplyPolicies,
+                browser.CanCollectTelemetry,
+                browser.ManagementMode,
+                browser.PolicyAdapter,
+                browser.TelemetrySource,
+                Hostname: WindowsSessionUsers.DnsHostName)))
+            .ToArray();
 
         if (events.Length > 0)
         {
@@ -159,7 +170,8 @@ public sealed class RuntimeWorker : BackgroundService
         }
 
         _logger.LogInformation(
-            "Inventário Web Control atualizado: {BrowserCount} browsers detetados.",
-            discovery.Browsers.Count);
+            "Inventário Web Control atualizado: {BrowserCount} browsers detetados para {UserCount} utilizadores ativos.",
+            discovery.Browsers.Count,
+            activeUsers.Count);
     }
 }
