@@ -28,7 +28,13 @@ public sealed record BrowserPolicy(
     [property: JsonPropertyName("incognitoMode")] string? IncognitoMode = null,
     [property: JsonPropertyName("guestMode")] string? GuestMode = null,
     [property: JsonPropertyName("devTools")] string? DevTools = null,
-    [property: JsonPropertyName("downloads")] string? Downloads = null);
+    [property: JsonPropertyName("downloads")] string? Downloads = null,
+    [property: JsonPropertyName("extensions")] BrowserExtensionPolicy? Extensions = null);
+
+public sealed record BrowserExtensionPolicy(
+    [property: JsonPropertyName("allowlist")] IReadOnlyList<string>? Allowlist = null,
+    [property: JsonPropertyName("blocklist")] IReadOnlyList<string>? Blocklist = null,
+    [property: JsonPropertyName("forceInstall")] IReadOnlyList<string>? ForceInstall = null);
 
 public sealed record PolicyValidationResult(
     bool IsValid,
@@ -75,6 +81,21 @@ public static class PolicyValidator
             ValidateEnum(document.Browser.GuestMode, "browser.guestMode", GuestModes, errors);
             ValidateEnum(document.Browser.DevTools, "browser.devTools", DevToolsModes, errors);
             ValidateEnum(document.Browser.Downloads, "browser.downloads", DownloadModes, errors);
+            if (document.Browser.Extensions is not null)
+            {
+                ValidateOptionalRules(
+                    document.Browser.Extensions.Allowlist,
+                    "browser.extensions.allowlist",
+                    errors);
+                ValidateOptionalRules(
+                    document.Browser.Extensions.Blocklist,
+                    "browser.extensions.blocklist",
+                    errors);
+                ValidateOptionalRules(
+                    document.Browser.Extensions.ForceInstall,
+                    "browser.extensions.forceInstall",
+                    errors);
+            }
         }
 
         if (document.IssuedAt.HasValue &&
@@ -109,6 +130,30 @@ public static class PolicyValidator
             errors.Add($"{name} é obrigatória.");
             return;
         }
+
+        foreach (var rule in rules)
+        {
+            if (string.IsNullOrWhiteSpace(rule))
+            {
+                errors.Add($"{name} contém uma regra vazia.");
+                continue;
+            }
+
+            if (rule.Length > 2048)
+                errors.Add($"{name} contém uma regra demasiado longa.");
+
+            if (rule.Any(char.IsControl))
+                errors.Add($"{name} contém uma regra com caracteres de controlo.");
+        }
+    }
+
+    private static void ValidateOptionalRules(
+        IReadOnlyList<string>? rules,
+        string name,
+        ICollection<string> errors)
+    {
+        if (rules is null)
+            return;
 
         foreach (var rule in rules)
         {
