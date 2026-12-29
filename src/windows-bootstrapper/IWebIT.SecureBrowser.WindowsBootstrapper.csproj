@@ -7,8 +7,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>iWebIT.SecureBrowser.WindowsBootstrapper</AssemblyName>
-    <RootNamespace>iWebIT.SecureBrowser.WindowsBootstrapper</RootNamespace>
+    <AssemblyName>iWebIT.WebControl.WindowsBootstrapper</AssemblyName>
+    <RootNamespace>iWebIT.WebControl.WindowsBootstrapper</RootNamespace>
   </PropertyGroup>
 
 </Project>
