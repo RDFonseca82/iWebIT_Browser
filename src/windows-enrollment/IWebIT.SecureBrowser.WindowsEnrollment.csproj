@@ -4,8 +4,8 @@
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>iWebIT.SecureBrowser.WindowsEnrollment</AssemblyName>
-    <RootNamespace>iWebIT.SecureBrowser.WindowsEnrollment</RootNamespace>
+    <AssemblyName>iWebIT.WebControl.WindowsEnrollment</AssemblyName>
+    <RootNamespace>iWebIT.WebControl.WindowsEnrollment</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
