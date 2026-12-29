@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent.iwebit.app/schemas/iwebit-browser-policy.schema.json",
+  "title": "iWebIT Secure Browser Policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["policyVersion", "browser"],
+  "properties": {
+    "policyVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "issuedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expiresAt": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "browser": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["urlBlocklist", "urlAllowlist"],
+      "properties": {
+        "urlBlocklist": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "urlAllowlist": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "incognitoMode": {
+          "type": "string",
+          "enum": ["allowed", "disabled", "forced"]
+        },
+        "guestMode": {
+          "type": "string",
+          "enum": ["allowed", "disabled"]
+        },
+        "devTools": {
+          "type": "string",
+          "enum": ["allowed", "disabled"]
+        },
+        "downloads": {
+          "type": "string",
+          "enum": ["allowed", "blocked", "restricted"]
+        },
+        "extensions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "allowlist": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "blocklist": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "forceInstall": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "telemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "domainEvents": { "type": "boolean" },
+        "retentionDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "includePaths": { "type": "boolean" },
+        "includeQueryStrings": { "type": "boolean" }
+      }
+    },
+    "updates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "type": "string",
+          "enum": ["stable", "beta", "preview"]
+        },
+        "automatic": { "type": "boolean" },
+        "allowRollback": { "type": "boolean" }
+      }
+    }
+  }
+}
