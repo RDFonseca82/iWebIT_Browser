@@ -21,3 +21,8 @@ As rotas `/browser/v1/*` devem ser implementadas no serviço próprio do browser
 - confirmar a ingestão de eventos por lote e a deduplicação por EventId;
 - confirmar o endpoint e a assinatura dos pacotes de atualização;
 - testar um cliente com IdSync inválido, empresa revogada e dispositivo removido.
+## Repositórios revistos
+
+O repositório `RDFonseca82/iWebIT_Agent` contém o agente desktop Rust e a comunicação do dispositivo, não o backend HTTP que publica `agent.iwebit.app`. Por isso, não deve receber as rotas `/browser/v1/*`.
+
+As rotas novas devem ser implementadas no projeto backend que publica `agent.iwebit.app`, com um adaptador para o modelo existente de empresas, dispositivos e IdSync.
