@@ -4,7 +4,7 @@ param(
     [string]$IdSync,
 
     [Parameter(Mandatory = $false)]
-    [string]$AgentClientPath = ".\iWebIT.SecureBrowser.AgentClient.exe"
+    [string]$AgentClientPath = ".\iWebIT.SecureBrowser.WindowsBootstrapper.exe"
 )
 
 $ErrorActionPreference = "Stop"
