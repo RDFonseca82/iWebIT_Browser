@@ -47,6 +47,10 @@ jobs:
         shell: bash
         run: dotnet build src/windows-bootstrapper/IWebIT.SecureBrowser.WindowsBootstrapper.csproj --configuration Release
 
+      - name: Compile Windows runtime service
+        shell: bash
+        run: dotnet build src/windows-runtime/IWebIT.SecureBrowser.WindowsRuntime.csproj --configuration Release
+
       - name: Run local policy and update tests
         shell: bash
         run: dotnet run --project tests/PolicyEngine/PolicyEngine.Tests.csproj --configuration Release
@@ -66,6 +70,7 @@ jobs:
           test -f docs/chromium-policy-status.md
           test -f docs/agent-compatibility.md
           test -f docs/updates.md
+          test -f docs/windows-runtime.md
           test -f src/chromium-ui/policy-status.html
           test -f src/chromium-ui/policy-status.css
           test -f src/chromium-ui/policy-status.js
