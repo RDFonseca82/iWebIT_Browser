@@ -28,4 +28,4 @@ Antes de substituir qualquer binário, o cliente deve:
 
 A assinatura é RSA PKCS#1 v1.5 com SHA-256 sobre o texto hexadecimal do SHA-256 do pacote, em minúsculas. A chave privada nunca pode estar no repositório, no MSI ou no portal.
 
-`UpdateVerifier.VerifyFile` implementa os passos criptográficos 3 e 4. A integração com o serviço Windows updater e o rollback será concluída quando existir o payload Chromium assinado.
+`UpdateVerifier.VerifyFile` implementa os passos criptográficos 3 e 4. `AtomicUpdateInstaller.Install` executa a substituição e restaura automaticamente o pacote anterior quando o health-check falha. A integração com o serviço Windows updater ficará ligada ao payload Chromium assinado.
