@@ -1,10 +1,17 @@
-using iWebIT.SecureBrowser.AgentClient;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using iWebIT.SecureBrowser.WindowsEnrollment;
 
 namespace iWebIT.SecureBrowser.WindowsBootstrapper;
 
 public static class Program
 {
+    private const string EnrollmentUrl = "https://agent.iwebit.app/browser/v1/enrollment";
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
     public static async Task<int> Main(string[] args)
     {
         if (!args.Contains("enroll", StringComparer.OrdinalIgnoreCase))
@@ -32,8 +39,14 @@ public static class Program
                 architecture,
                 CreateInstallationId(architecture));
 
-            var enrollment = await new AgentClient().EnrollAsync(request);
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+            using var content = new StringContent(
+                JsonSerializer.Serialize(request, JsonOptions),
+                Encoding.UTF8,
+                "application/json");
+            using var response = await http.PostAsync(EnrollmentUrl, content);
 
+            var enrollment = await ReadEnrollmentAsync(response);
             var state = new EnrollmentState(
                 enrollment.CompanyId!,
                 enrollment.DeviceId!,
@@ -58,6 +71,38 @@ public static class Program
         }
     }
 
+    private static async Task<EnrollmentResponse> ReadEnrollmentAsync(HttpResponseMessage response)
+    {
+        if (!response.IsSuccessStatusCode)
+        {
+            var message = response.StatusCode switch
+            {
+                HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden =>
+                    "IDSync ou dispositivo não autorizado.",
+                HttpStatusCode.NotFound =>
+                    "A empresa ou serviço do browser não foi encontrado.",
+                HttpStatusCode.TooManyRequests =>
+                    "Demasiadas tentativas de enrollment.",
+                _ => "O Agent API recusou o enrollment."
+            };
+
+            throw new EnrollmentException($"{message} (HTTP {(int)response.StatusCode}).");
+        }
+
+        var result = await response.Content.ReadFromJsonAsync<EnrollmentResponse>(JsonOptions)
+            ?? throw new EnrollmentException("Resposta vazia do Agent API.");
+
+        if (!result.Enrolled ||
+            string.IsNullOrWhiteSpace(result.CompanyId) ||
+            string.IsNullOrWhiteSpace(result.DeviceId) ||
+            string.IsNullOrWhiteSpace(result.SyncToken))
+        {
+            throw new EnrollmentException("A resposta do Agent API não confirmou um enrollment válido.");
+        }
+
+        return result;
+    }
+
     private static string? ReadOption(string[] args, string name)
     {
         var index = Array.FindIndex(args, value =>
@@ -69,9 +114,29 @@ public static class Program
     private static string CreateInstallationId(string architecture)
     {
         var material = $"iwebit-secure-browser|{Environment.MachineName}|{architecture}";
-        var hash = System.Security.Cryptography.SHA256.HashData(
-            System.Text.Encoding.UTF8.GetBytes(material));
-
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(material));
         return Convert.ToHexString(hash).ToLowerInvariant();
     }
 }
+
+public sealed class EnrollmentException : Exception
+{
+    public EnrollmentException(string message) : base(message) { }
+}
+
+public sealed record EnrollmentRequest(
+    [property: JsonPropertyName("idSync")] string IdSync,
+    [property: JsonPropertyName("hostname")] string Hostname,
+    [property: JsonPropertyName("operatingSystem")] string OperatingSystem,
+    [property: JsonPropertyName("operatingSystemVersion")] string OperatingSystemVersion,
+    [property: JsonPropertyName("browserVersion")] string BrowserVersion,
+    [property: JsonPropertyName("architecture")] string Architecture,
+    [property: JsonPropertyName("installationId")] string InstallationId);
+
+public sealed record EnrollmentResponse(
+    [property: JsonPropertyName("enrolled")] bool Enrolled,
+    [property: JsonPropertyName("companyId")] string? CompanyId,
+    [property: JsonPropertyName("companyName")] string? CompanyName,
+    [property: JsonPropertyName("deviceId")] string? DeviceId,
+    [property: JsonPropertyName("syncToken")] string? SyncToken,
+    [property: JsonPropertyName("policyVersion")] int PolicyVersion);
