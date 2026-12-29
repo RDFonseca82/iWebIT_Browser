@@ -18,7 +18,11 @@ jobs:
           test "$(jq -r '.syncBaseUrl' config/endpoints.json)" = "https://agent.iwebit.app"
           test "$(jq -r '.managementPortalUrl' config/endpoints.json)" = "https://cloud.iwebit.app"
           test "$(jq -r '.browserMayCallManagementPortal' config/endpoints.json)" = "false"
-          ! rg -n "https://cloud\.iwebit\.app" --glob '!README.md' --glob '!docs/**' --glob '!config/endpoints.json' .
+          if command -v rg >/dev/null 2>&1; then
+            ! rg -n "https://cloud\.iwebit\.app" --glob '!README.md' --glob '!docs/**' --glob '!config/endpoints.json' .
+          else
+            ! git grep -n -E "https://cloud\.iwebit\.app" -- . ':(exclude)README.md' ':(exclude)docs/**' ':(exclude)config/endpoints.json'
+          fi
 
       - name: Validate JSON
         shell: bash
@@ -65,6 +69,11 @@ jobs:
           test -f src/chromium-ui/policy-status.html
           test -f src/chromium-ui/policy-status.css
           test -f src/chromium-ui/policy-status.js
-          ! rg -n "agent\\.iwebit\\.app|cloud\\.iwebit\\.app|fetch\\(|XMLHttpRequest" src/chromium-ui
-          ! rg -n "script_linux\\.php|script_api\\.php" src installer tests
+          if command -v rg >/dev/null 2>&1; then
+            ! rg -n "agent\.iwebit\.app|cloud\.iwebit\.app|fetch\(|XMLHttpRequest" src/chromium-ui
+            ! rg -n "script_linux\.php|script_api\.php" src installer tests
+          else
+            ! git grep -n -E "agent\.iwebit\.app|cloud\.iwebit\.app|fetch\(|XMLHttpRequest" -- src/chromium-ui
+            ! git grep -n -E "script_linux\.php|script_api\.php" -- src installer tests
+          fi
           test -f docs/roadmap.md
