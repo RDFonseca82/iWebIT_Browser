@@ -8,6 +8,17 @@ public sealed record UpdateVerificationResult(
 
 public static class UpdateVerifier
 {
+    public static bool IsAllowedPackageUrl(string? packageUrl)
+    {
+        if (!Uri.TryCreate(packageUrl, UriKind.Absolute, out var uri))
+            return false;
+
+        return uri.Scheme == Uri.UriSchemeHttps &&
+               string.Equals(uri.Host, "agent.iwebit.app", StringComparison.OrdinalIgnoreCase) &&
+               string.IsNullOrEmpty(uri.UserInfo) &&
+               string.IsNullOrEmpty(uri.Fragment);
+    }
+
     public static UpdateVerificationResult VerifyFile(
         string packagePath,
         string expectedSha256,
