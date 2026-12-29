@@ -17,6 +17,7 @@ public static class Program
         builder.Services.AddSingleton<iWebIT.SecureBrowser.AgentClient.AgentClient>();
         builder.Services.AddSingleton<iWebIT.SecureBrowser.WindowsEnrollment.EnrollmentStateStore>();
         builder.Services.AddSingleton<PolicyCacheStore>();
+        builder.Services.AddSingleton<iWebIT.WebControl.BrowserDiscovery.WindowsBrowserDiscovery>();
         builder.Services.AddHostedService<RuntimeWorker>();
         builder.Services.AddHostedService<TelemetryPipeWorker>();
 
