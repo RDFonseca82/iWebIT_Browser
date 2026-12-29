@@ -120,7 +120,7 @@ public sealed class EnrollmentStateStore
             }
             finally
             {
-                LocalFree(output.pbData);
+                FreeNativeData(output);
             }
         }
         finally
@@ -184,8 +184,20 @@ public sealed class EnrollmentStateStore
         if (blob.pbData == IntPtr.Zero)
             return;
 
-        Marshal.ZeroFreeGlobalAlloc(blob.pbData);
+        var zeros = new byte[blob.cbData];
+        Marshal.Copy(zeros, 0, blob.pbData, blob.cbData);
+        Marshal.FreeHGlobal(blob.pbData);
         blob = default;
+    }
+
+    private static void FreeNativeData(DataBlob blob)
+    {
+        if (blob.pbData == IntPtr.Zero)
+            return;
+
+        var zeros = new byte[blob.cbData];
+        Marshal.Copy(zeros, 0, blob.pbData, blob.cbData);
+        LocalFree(blob.pbData);
     }
 
     private static void EnsureWindows()
