@@ -34,7 +34,7 @@
       <ComponentRef Id="WebControlBootstrapperComponent" />
     </Feature>
 
-    <Component Id="WebControlRuntimeComponent" Directory="WEBCONTROLFOLDER" Guid="*">
+    <Component Id="WebControlRuntimeComponent" Directory="WEBCONTROLFOLDER" Guid="*" Bitness="always64">
       <File
           Id="WebControlRuntimeExe"
           Source="$(var.RuntimePublishDir)\iWebIT.SecureBrowser.WindowsRuntime.exe"
@@ -57,7 +57,7 @@
           Wait="yes" />
     </Component>
 
-    <Component Id="WebControlBootstrapperComponent" Directory="WEBCONTROLFOLDER" Guid="*">
+    <Component Id="WebControlBootstrapperComponent" Directory="WEBCONTROLFOLDER" Guid="*" Bitness="always64">
       <File
           Id="WebControlBootstrapperExe"
           Source="$(var.BootstrapperPublishDir)\iWebIT.SecureBrowser.WindowsBootstrapper.exe"
