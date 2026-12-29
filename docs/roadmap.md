@@ -1,62 +1,69 @@
-# Roadmap
+# Roadmap do Browser Control Agent
 
-## Fase 0 — fundação concluída
+## Fase 0 — fundação e limpeza
 
-- repositório e documentação;
-- contrato Agent API;
-- separação rígida entre agent e cloud;
-- modelo de políticas;
-- pipeline de validação.
+- separar o agente multi-browser do browser próprio;
+- remover workflow, scripts e UI específicos do Chromium próprio;
+- manter enrollment, sincronização, fila offline e atualização segura;
+- definir matriz de browsers e capacidades.
 
-## Fase 1 — enrollment Windows em implementação
+## Fase 1 — agente Windows
 
 - bootstrapper com pedido protegido do IDSync;
-- validação real através de `agent.iwebit.app`;
-- associação ao modelo de dispositivos iWebIT;
+- validação através de `agent.iwebit.app`;
+- associação ao dispositivo iWebIT;
 - armazenamento protegido por Windows DPAPI;
-- identificador de instalação estável por máquina;
-- serviço Windows runtime com cache offline;
-- MSI empresarial com rollback e assinatura: próximo entregável.
+- descoberta de browsers, versões, canais e perfis;
+- serviço Windows com cache offline.
 
-## Fase 2 — Chromium empresarial
+## Fase 2 — browsers prioritários
 
-- checkout de uma branch Chromium estável;
-- branding iWebIT;
-- políticas URLBlocklist/URLAllowlist;
-- extensões geridas;
-- controlo de downloads, incógnito, DevTools e protocolos;
-- página interna de estado da política;
-- testes automatizados de bloqueio.
+- adapter Google Chrome;
+- adapter Microsoft Edge;
+- adapter Mozilla Firefox e Firefox ESR;
+- extensão Chromium;
+- extensão Firefox;
+- Native Messaging;
+- estado de conformidade por browser e perfil.
 
-## Fase 3 — sincronização em implementação
+## Fase 3 — políticas e telemetria
 
-- política assinada e cache local;
-- telemetria por lotes;
-- fila offline;
-- controlo de versão;
-- relatórios de saúde;
-- verificação criptográfica de atualizações;
-- verificação criptográfica de atualizações;
-- transação de instalação com rollback;
-- integração final com o serviço Windows updater: depende do payload Chromium.
+- bloqueio de domínios e URLs;
+- allowlist e exceções;
+- telemetria de navegação;
+- tempo de aba ativa;
+- downloads e bloqueios;
+- fila offline e reenvio idempotente;
+- listas de categorias assinadas.
 
-## Fase 4 — distribuição empresarial
+## Fase 4 — compatibilidade adicional
 
-- MSI assinado;
-- canais Stable/Beta/Preview;
-- rollout faseado;
-- rollback;
-- módulo de downloads no portal;
-- integração com GPO/Intune/RMM;
-- documentação de instalação.
+- Opera;
+- Brave;
+- Vivaldi;
+- Chromium;
+- Waterfox;
+- LibreWolf;
+- outras distribuições depois de testes de compatibilidade.
+
+## Fase 5 — portal
+
+- inventário separado dos agentes Windows normais;
+- browsers e perfis por dispositivo;
+- políticas por empresa, grupo, dispositivo e utilizador;
+- categorias;
+- cobertura e estado de gestão;
+- relatórios de telemetria e retenção;
+- downloads do MSI e da extensão.
 
 ## Critério de produção
 
-O browser só deve ser considerado pronto para produção quando:
+O agente só deve ser considerado pronto para produção quando:
 
-- uma empresa não consiga utilizá-lo sem enrollment válido;
-- todas as sincronizações passem por `agent.iwebit.app`;
-- as políticas continuem a ser aplicadas offline;
-- os binários e updates sejam assinados;
-- exista auditoria de políticas, eventos e versões;
-- o fork Chromium tenha processo definido de atualização de segurança.
+- não funcionar sem enrollment válido;
+- todas as sincronizações passarem por `agent.iwebit.app`;
+- o portal distinguir browsers detetados de browsers geridos;
+- as políticas continuarem a ser aplicadas offline;
+- a telemetria tiver fila, deduplicação e retenção;
+- todas as extensões e pacotes forem assinados;
+- cada browser indicar claramente as limitações de cobertura.
