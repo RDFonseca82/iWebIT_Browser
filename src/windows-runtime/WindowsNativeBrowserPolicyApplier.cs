@@ -81,8 +81,13 @@ public sealed class WindowsNativeBrowserPolicyApplier
                 if (policy is null)
                     continue;
 
-                WritePatterns(policy, "URLBlocklist", blocked);
-                WritePatterns(policy, "URLAllowlist", allowed);
+                using var blocklist = policy.CreateSubKey("URLBlocklist");
+                using var allowlist = policy.CreateSubKey("URLAllowlist");
+                if (blocklist is null || allowlist is null)
+                    continue;
+
+                WritePatterns(blocklist, blocked);
+                WritePatterns(allowlist, allowed);
                 _logger.LogInformation(
                     "Política nativa aplicada a {Browser}: {BlockedCount} bloqueios e {AllowedCount} exceções.",
                     browser.Family,
@@ -198,7 +203,7 @@ public sealed class WindowsNativeBrowserPolicyApplier
         return rule;
     }
 
-    private static void WritePatterns(RegistryKey policy, string name, IEnumerable<string> values)
+    private static void WritePatterns(RegistryKey policy, IEnumerable<string> values)
     {
         var normalized = values
             .Where(static value => !string.IsNullOrWhiteSpace(value))
@@ -209,16 +214,18 @@ public sealed class WindowsNativeBrowserPolicyApplier
 
         if (normalized.Length == 0)
         {
-            try { policy.DeleteValue(name, false); } catch (ArgumentException) { }
+            foreach (var valueName in policy.GetValueNames())
+            {
+                try { policy.DeleteValue(valueName, false); } catch (ArgumentException) { }
+            }
             return;
         }
 
         foreach (var (nameValue, value) in normalized)
-            policy.SetValue($"{name}{nameValue}", value, RegistryValueKind.String);
+            policy.SetValue(nameValue, value, RegistryValueKind.String);
 
         var stale = policy.GetValueNames()
-            .Where(valueName => valueName.StartsWith(name, StringComparison.OrdinalIgnoreCase))
-            .Where(valueName => int.TryParse(valueName[name.Length..], out var index) && index > normalized.Length)
+            .Where(valueName => int.TryParse(valueName, out var index) && index > normalized.Length)
             .ToArray();
 
         foreach (var staleName in stale)
