@@ -5,8 +5,8 @@
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>iWebIT.SecureBrowser.AgentClient</AssemblyName>
-    <RootNamespace>iWebIT.SecureBrowser.AgentClient</RootNamespace>
+    <AssemblyName>iWebIT.WebControl.AgentClient</AssemblyName>
+    <RootNamespace>iWebIT.WebControl.AgentClient</RootNamespace>
     <Version>0.1.0</Version>
   </PropertyGroup>
 
