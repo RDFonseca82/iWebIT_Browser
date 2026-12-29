@@ -293,6 +293,9 @@ public sealed record BrowserEvent(
     [property: JsonPropertyName("executablePath")] string? ExecutablePath = null,
     [property: JsonPropertyName("canApplyPolicies")] bool? CanApplyPolicies = null,
     [property: JsonPropertyName("canCollectTelemetry")] bool? CanCollectTelemetry = null,
+    [property: JsonPropertyName("managementMode")] string? ManagementMode = null,
+    [property: JsonPropertyName("policyAdapter")] string? PolicyAdapter = null,
+    [property: JsonPropertyName("telemetrySource")] string? TelemetrySource = null,
     [property: JsonPropertyName("extensionVersion")] string? ExtensionVersion = null,
     [property: JsonPropertyName("activeSeconds")] int? ActiveSeconds = null,
     [property: JsonPropertyName("reason")] string? Reason = null);
