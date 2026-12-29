@@ -1,0 +1,100 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace iWebIT.SecureBrowser.WindowsEnrollment;
+
+public sealed record EnrollmentState(
+    [property: JsonPropertyName("companyId")] string CompanyId,
+    [property: JsonPropertyName("deviceId")] string DeviceId,
+    [property: JsonPropertyName("syncToken")] string SyncToken,
+    [property: JsonPropertyName("policyVersion")] int PolicyVersion,
+    [property: JsonPropertyName("enrolledAt")] DateTimeOffset EnrolledAt);
+
+public sealed class EnrollmentStateStore
+{
+    private static readonly byte[] Entropy =
+        Encoding.UTF8.GetBytes("iWebIT.SecureBrowser.Enrollment.v1");
+
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    public EnrollmentStateStore(string? statePath = null)
+    {
+        StatePath = statePath ??
+            Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                "iWebIT",
+                "SecureBrowser",
+                "enrollment.dat");
+    }
+
+    public string StatePath { get; }
+
+    public void Save(EnrollmentState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        var plaintext = JsonSerializer.SerializeToUtf8Bytes(state, JsonOptions);
+        try
+        {
+            var protectedBytes = ProtectedData.Protect(
+                plaintext,
+                Entropy,
+                DataProtectionScope.LocalMachine);
+
+            var directory = Path.GetDirectoryName(StatePath);
+            if (string.IsNullOrWhiteSpace(directory))
+                throw new InvalidOperationException("Caminho de enrollment inválido.");
+
+            Directory.CreateDirectory(directory);
+            File.WriteAllBytes(StatePath, protectedBytes);
+            CryptographicOperations.ZeroMemory(protectedBytes);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(plaintext);
+        }
+    }
+
+    public EnrollmentState? Load()
+    {
+        if (!File.Exists(StatePath))
+            return null;
+
+        var protectedBytes = File.ReadAllBytes(StatePath);
+        try
+        {
+            var plaintext = ProtectedData.Unprotect(
+                protectedBytes,
+                Entropy,
+                DataProtectionScope.LocalMachine);
+
+            try
+            {
+                return JsonSerializer.Deserialize<EnrollmentState>(plaintext, JsonOptions)
+                    ?? throw new InvalidDataException("Estado de enrollment vazio.");
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(plaintext);
+            }
+        }
+        catch (CryptographicException exception)
+        {
+            throw new InvalidDataException(
+                "O estado de enrollment não pode ser validado pelo Windows.",
+                exception);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(protectedBytes);
+        }
+    }
+
+    public void Delete()
+    {
+        if (File.Exists(StatePath))
+            File.Delete(StatePath);
+    }
+}
