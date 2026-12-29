@@ -11,7 +11,7 @@ public static class Program
 
         builder.Services.AddWindowsService(options =>
         {
-            options.ServiceName = "iWebIT Secure Browser Runtime";
+            options.ServiceName = "iWebIT Web Control Runtime";
         });
 
         builder.Services.AddSingleton<iWebIT.SecureBrowser.AgentClient.AgentClient>();
