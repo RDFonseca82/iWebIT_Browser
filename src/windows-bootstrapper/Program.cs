@@ -6,9 +6,9 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows.Forms;
 using Microsoft.Win32;
-using iWebIT.SecureBrowser.WindowsEnrollment;
+using iWebIT.WebControl.WindowsEnrollment;
 
-namespace iWebIT.SecureBrowser.WindowsBootstrapper;
+namespace iWebIT.WebControl.WindowsBootstrapper;
 
 public static class Program
 {
