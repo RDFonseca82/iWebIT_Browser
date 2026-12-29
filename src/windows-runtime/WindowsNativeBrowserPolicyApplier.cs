@@ -188,11 +188,7 @@ public sealed class WindowsNativeBrowserPolicyApplier
         if (rule.Contains("://", StringComparison.Ordinal))
             return rule;
 
-        rule = rule.TrimStart('.');
-        if (rule.StartsWith("*.", StringComparison.Ordinal))
-            rule = rule[2..];
-
-        return $"*://*.{rule}/*";
+        return rule;
     }
 
     private static void WritePatterns(RegistryKey policy, string name, IEnumerable<string> values)
@@ -200,7 +196,7 @@ public sealed class WindowsNativeBrowserPolicyApplier
         var normalized = values
             .Where(static value => !string.IsNullOrWhiteSpace(value))
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Take(50000)
+            .Take(1000)
             .Select((value, index) => (Name: index.ToString(), Value: value))
             .ToArray();
 
