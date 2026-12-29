@@ -1,4 +1,5 @@
 using iWebIT.SecureBrowser.AgentClient;
+using AgentApiClient = iWebIT.SecureBrowser.AgentClient.AgentClient;
 using iWebIT.SecureBrowser.WindowsEnrollment;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -10,13 +11,13 @@ public sealed class RuntimeWorker : BackgroundService
     private static readonly TimeSpan FailureRetry = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan DefaultSync = TimeSpan.FromMinutes(15);
 
-    private readonly AgentClient _agentClient;
+    private readonly AgentApiClient _agentClient;
     private readonly EnrollmentStateStore _enrollmentStore;
     private readonly PolicyCacheStore _cacheStore;
     private readonly ILogger<RuntimeWorker> _logger;
 
     public RuntimeWorker(
-        AgentClient agentClient,
+        AgentApiClient agentClient,
         EnrollmentStateStore enrollmentStore,
         PolicyCacheStore cacheStore,
         ILogger<RuntimeWorker> logger)
