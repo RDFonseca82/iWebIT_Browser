@@ -5,8 +5,8 @@
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>iWebIT.SecureBrowser.WindowsRuntime</AssemblyName>
-    <RootNamespace>iWebIT.SecureBrowser.WindowsRuntime</RootNamespace>
+    <AssemblyName>iWebIT.WebControl.WindowsRuntime</AssemblyName>
+    <RootNamespace>iWebIT.WebControl.WindowsRuntime</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
