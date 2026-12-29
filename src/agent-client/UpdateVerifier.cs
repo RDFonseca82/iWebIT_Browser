@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace iWebIT.SecureBrowser.AgentClient;
+namespace iWebIT.WebControl.AgentClient;
 
 public sealed record UpdateVerificationResult(
     bool IsValid,
