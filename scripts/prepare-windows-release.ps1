@@ -27,7 +27,6 @@ $manifest = [ordered]@{
     browserVersion = $BrowserVersion
     chromiumRef = $ChromiumRef.ToLowerInvariant()
     syncEndpoint = "https://agent.iwebit.app"
-    managementPortal = "https://cloud.iwebit.app"
     packageState = "chromium-build-required"
     signingState = "signing-required"
     generatedAt = [DateTimeOffset]::UtcNow.ToString("O")
