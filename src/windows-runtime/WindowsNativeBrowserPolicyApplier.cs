@@ -1,0 +1,224 @@
+using System.Text.Json;
+using Microsoft.Win32;
+using iWebIT.WebControl.BrowserDiscovery;
+
+namespace iWebIT.SecureBrowser.WindowsRuntime;
+
+public sealed class WindowsNativeBrowserPolicyApplier
+{
+    private static readonly HttpClient CatalogHttp = new()
+    {
+        Timeout = TimeSpan.FromSeconds(20)
+    };
+
+    private static readonly IReadOnlyDictionary<string, string> CategoryFeeds =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["adult"] = "https://raw.githubusercontent.com/StevenBlack/hosts/master/extensions/porn/sinfonietta/hosts",
+            ["social"] = "https://raw.githubusercontent.com/StevenBlack/hosts/master/extensions/social/sinfonietta/hosts",
+            ["gambling"] = "https://raw.githubusercontent.com/StevenBlack/hosts/master/extensions/gambling/sinfonietta/hosts"
+        };
+
+    private static readonly IReadOnlyDictionary<string, string> ChromiumPolicyPaths =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["chrome"] = @"SOFTWARE\Policies\Google\Chrome",
+            ["edge"] = @"SOFTWARE\Policies\Microsoft\Edge",
+            ["brave"] = @"SOFTWARE\Policies\BraveSoftware\Brave-Browser",
+            ["vivaldi"] = @"SOFTWARE\Policies\Vivaldi",
+            ["opera"] = @"SOFTWARE\Policies\Opera"
+        };
+
+    private readonly ILogger<WindowsNativeBrowserPolicyApplier> _logger;
+
+    public WindowsNativeBrowserPolicyApplier(
+        ILogger<WindowsNativeBrowserPolicyApplier> logger)
+    {
+        _logger = logger;
+    }
+
+    public async Task ApplyAsync(
+        JsonElement rawPolicy,
+        BrowserDiscoverySnapshot discovery,
+        CancellationToken cancellationToken)
+    {
+        var blocked = ReadRules(rawPolicy, "urlBlocklist");
+        var allowed = ReadRules(rawPolicy, "urlAllowlist");
+
+        foreach (var category in ReadStrings(rawPolicy, "blockedCategories"))
+        {
+            if (CategoryFeeds.TryGetValue(category, out var feedUrl))
+                blocked.UnionWith(await ReadCategoryFeedAsync(category, feedUrl, cancellationToken));
+        }
+
+        foreach (var category in ReadCategoryDomains(rawPolicy, "customCategories"))
+            blocked.UnionWith(category);
+
+        foreach (var category in ReadCategoryDomains(rawPolicy, "categoryExceptions"))
+            allowed.UnionWith(category);
+
+        blocked.ExceptWith(allowed);
+
+        foreach (var browser in discovery.Browsers)
+        {
+            if (!browser.CanApplyPolicies ||
+                !string.Equals(browser.PolicyAdapter, "chromium-policy", StringComparison.OrdinalIgnoreCase) ||
+                !ChromiumPolicyPaths.TryGetValue(browser.Family, out var policyPath))
+            {
+                continue;
+            }
+
+            try
+            {
+                using var policy = Registry.LocalMachine.CreateSubKey(policyPath);
+                if (policy is null)
+                    continue;
+
+                WritePatterns(policy, "URLBlocklist", blocked);
+                WritePatterns(policy, "URLAllowlist", allowed);
+                _logger.LogInformation(
+                    "Política nativa aplicada a {Browser}: {BlockedCount} bloqueios e {AllowedCount} exceções.",
+                    browser.Family,
+                    blocked.Count,
+                    allowed.Count);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning(
+                    exception,
+                    "Não foi possível aplicar a política nativa ao browser {Browser}.",
+                    browser.Family);
+            }
+        }
+    }
+
+    private static HashSet<string> ReadRules(JsonElement policy, string name)
+    {
+        var rules = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!policy.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.Array)
+            return rules;
+
+        foreach (var item in value.EnumerateArray())
+        {
+            if (item.ValueKind == JsonValueKind.String)
+                rules.Add(ToBrowserPattern(item.GetString() ?? string.Empty));
+        }
+
+        return rules;
+    }
+
+    private static IReadOnlyCollection<string> ReadStrings(JsonElement policy, string name)
+    {
+        if (!policy.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.Array)
+            return Array.Empty<string>();
+
+        return value.EnumerateArray()
+            .Where(static item => item.ValueKind == JsonValueKind.String)
+            .Select(static item => item.GetString() ?? string.Empty)
+            .Where(static item => !string.IsNullOrWhiteSpace(item))
+            .ToArray();
+    }
+
+    private static HashSet<string> ReadCategoryDomains(JsonElement policy, string name)
+    {
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!policy.TryGetProperty(name, out var categories) || categories.ValueKind != JsonValueKind.Object)
+            return result;
+
+        foreach (var category in categories.EnumerateObject())
+        {
+            if (!category.Value.TryGetProperty("domains", out var domains) ||
+                domains.ValueKind != JsonValueKind.Array)
+                continue;
+
+            foreach (var domain in domains.EnumerateArray())
+            {
+                if (domain.ValueKind == JsonValueKind.String)
+                    result.Add(ToBrowserPattern(domain.GetString() ?? string.Empty));
+            }
+        }
+
+        return result;
+    }
+
+    private static async Task<HashSet<string>> ReadCategoryFeedAsync(
+        string category,
+        string feedUrl,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var body = await CatalogHttp.GetStringAsync(feedUrl, cancellationToken);
+            return ParseHosts(body);
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    private static HashSet<string> ParseHosts(string body)
+    {
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var rawLine in body.Split('\n'))
+        {
+            var line = rawLine.Trim();
+            if (line.Length == 0 || line.StartsWith('#'))
+                continue;
+
+            var parts = line.Split((char[]?) null, StringSplitOptions.RemoveEmptyEntries);
+            var domain = parts.Length >= 2 ? parts[^1].Trim().TrimEnd('.') : line;
+            if (domain.Contains('.') &&
+                !domain.Contains('/') &&
+                !domain.Equals("localhost", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add(ToBrowserPattern(domain));
+            }
+        }
+
+        return result;
+    }
+
+    private static string ToBrowserPattern(string value)
+    {
+        var rule = value.Trim();
+        if (rule.Length == 0)
+            return rule;
+
+        if (rule.Contains("://", StringComparison.Ordinal))
+            return rule;
+
+        rule = rule.TrimStart('.');
+        if (rule.StartsWith("*.", StringComparison.Ordinal))
+            rule = rule[2..];
+
+        return $"*://*.{rule}/*";
+    }
+
+    private static void WritePatterns(RegistryKey policy, string name, IEnumerable<string> values)
+    {
+        var normalized = values
+            .Where(static value => !string.IsNullOrWhiteSpace(value))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(50000)
+            .Select((value, index) => (Name: index.ToString(), Value: value))
+            .ToArray();
+
+        if (normalized.Length == 0)
+        {
+            try { policy.DeleteValue(name, false); } catch (ArgumentException) { }
+            return;
+        }
+
+        foreach (var (nameValue, value) in normalized)
+            policy.SetValue($"{name}{nameValue}", value, RegistryValueKind.String);
+
+        var stale = policy.GetValueNames()
+            .Where(valueName => valueName.StartsWith(name, StringComparison.OrdinalIgnoreCase))
+            .Where(valueName => int.TryParse(valueName[name.Length..], out var index) && index >= normalized.Length)
+            .ToArray();
+
+        foreach (var staleName in stale)
+            policy.DeleteValue(staleName, false);
+    }
+}
