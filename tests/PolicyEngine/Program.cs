@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using iWebIT.SecureBrowser.AgentClient;
+using iWebIT.WebControl.AgentClient;
 
 var policy = new BrowserPolicy(
     UrlBlocklist: new[]
