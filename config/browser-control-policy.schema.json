@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://agent.iwebit.app/schemas/browser-control-policy.v1.json",
-  "title": "iWebIT Browser Control Policy",
+  "title": "iWebIT Web Control Policy",
   "type": "object",
   "additionalProperties": false,
   "required": ["policyVersion", "enabled", "browserTargets", "navigation", "telemetry", "categories"],
