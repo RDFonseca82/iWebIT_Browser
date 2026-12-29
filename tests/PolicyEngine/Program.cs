@@ -234,6 +234,56 @@ finally
         File.Delete(updatePath);
 }
 
+var rollbackTarget = Path.Combine(
+    Path.GetTempPath(),
+    $"iwebit-rollback-target-{Guid.NewGuid():N}.bin");
+var rollbackStaged = Path.Combine(
+    Path.GetTempPath(),
+    $"iwebit-rollback-staged-{Guid.NewGuid():N}.bin");
+
+try
+{
+    File.WriteAllText(rollbackTarget, "old-browser");
+    File.WriteAllText(rollbackStaged, "new-browser");
+
+    var rollbackResult = AtomicUpdateInstaller.Install(
+        rollbackStaged,
+        rollbackTarget,
+        healthCheck: () => false);
+
+    if (rollbackResult.Installed ||
+        !rollbackResult.RolledBack ||
+        rollbackResult.ErrorCode != "health_check_failed" ||
+        File.ReadAllText(rollbackTarget) != "old-browser")
+    {
+        throw new InvalidOperationException("O rollback de atualização não restaurou o pacote anterior.");
+    }
+
+    File.WriteAllText(rollbackStaged, "new-browser");
+    var installResult = AtomicUpdateInstaller.Install(
+        rollbackStaged,
+        rollbackTarget,
+        healthCheck: () => true);
+
+    if (!installResult.Installed ||
+        installResult.RolledBack ||
+        File.ReadAllText(rollbackTarget) != "new-browser")
+    {
+        throw new InvalidOperationException("A instalação atómica do update falhou.");
+    }
+}
+finally
+{
+    if (File.Exists(rollbackTarget))
+        File.Delete(rollbackTarget);
+
+    if (File.Exists(rollbackTarget + ".previous"))
+        File.Delete(rollbackTarget + ".previous");
+
+    if (File.Exists(rollbackStaged))
+        File.Delete(rollbackStaged);
+}
+
 Console.WriteLine("PolicyEngine tests passed.");
 
 static void AssertDecision(
