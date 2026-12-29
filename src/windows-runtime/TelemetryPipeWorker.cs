@@ -15,6 +15,22 @@ public sealed class TelemetryPipeWorker : BackgroundService
 {
     private const string PipeName = "iWebIT.SecureBrowser.Telemetry.v1";
     private const int BatchSize = 50;
+    private static readonly HashSet<string> AcceptedTelemetryTypes =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            "navigation",
+            "navigation_started",
+            "navigation_committed",
+            "navigation_completed",
+            "navigation_error",
+            "tab_activated",
+            "tab_deactivated",
+            "download_started",
+            "download_completed",
+            "navigation_blocked",
+            "extension_state",
+            "telemetry_health"
+        };
 
     private readonly AgentApiClient _agentClient;
     private readonly EnrollmentStateStore _enrollmentStore;
@@ -182,15 +198,31 @@ public sealed class TelemetryPipeWorker : BackgroundService
                 line,
                 new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
+            var eventType = parsed?.Type?.Trim().ToLowerInvariant();
+            var decision = parsed?.Decision?.Trim().ToLowerInvariant() ?? "unknown";
+            var requiresDomain = eventType is
+                "navigation" or
+                "navigation_started" or
+                "navigation_committed" or
+                "navigation_completed" or
+                "navigation_error" or
+                "tab_activated" or
+                "tab_deactivated" or
+                "download_started" or
+                "download_completed" or
+                "navigation_blocked";
+
             if (parsed is null ||
                 string.IsNullOrWhiteSpace(parsed.EventId) ||
-                !string.Equals(parsed.Type, "navigation", StringComparison.OrdinalIgnoreCase) ||
+                string.IsNullOrWhiteSpace(eventType) ||
+                !AcceptedTelemetryTypes.Contains(eventType) ||
                 string.IsNullOrWhiteSpace(parsed.BrowserVersion) ||
-                parsed.Domain is null ||
-                parsed.Domain.Contains('/', StringComparison.Ordinal) ||
-                parsed.Domain.Contains(':', StringComparison.Ordinal) ||
-                parsed.Domain.Any(char.IsWhiteSpace) ||
-                (parsed.Decision is not ("allowed" or "blocked")))
+                (requiresDomain && string.IsNullOrWhiteSpace(parsed.Domain)) ||
+                (parsed.Domain is not null &&
+                 (parsed.Domain.Contains('/', StringComparison.Ordinal) ||
+                  parsed.Domain.Contains(':', StringComparison.Ordinal) ||
+                  parsed.Domain.Any(char.IsWhiteSpace))) ||
+                decision is not ("allowed" or "blocked" or "unknown" or "error"))
             {
                 return false;
             }
@@ -208,8 +240,9 @@ public sealed class TelemetryPipeWorker : BackgroundService
 
             browserEvent = parsed with
             {
-                Domain = parsed.Domain.TrimEnd('.').ToLowerInvariant(),
-                Decision = parsed.Decision.ToLowerInvariant(),
+                Type = eventType,
+                Domain = parsed.Domain?.TrimEnd('.').ToLowerInvariant(),
+                Decision = decision,
                 UserName = userName,
                 Hostname = WindowsSessionUsers.DnsHostName
             };
