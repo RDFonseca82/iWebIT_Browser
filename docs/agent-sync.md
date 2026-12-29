@@ -61,4 +61,4 @@ A navegação gera eventos com apenas o domínio normalizado, decisão, versão 
 
 Os eventos são deduplicados por EventId, acumulados numa fila limitada e enviados em lotes. Se o Agent API estiver indisponível, a navegação não fica bloqueada; o lote permanece pendente para nova tentativa pelo runtime.
 
-O agente existente ainda usa os endpoints legados de scripts. A integração das rotas específicas do browser deve ser feita no Agent API real antes de ativar o envio em produção.
+A fila e o cliente do browser estão preparados para a nova Agent API, mas o envio só deve ser ativado quando as rotas `/browser/v1/*` existirem no novo serviço. Os fluxos legados do agente não são fallback do browser.
