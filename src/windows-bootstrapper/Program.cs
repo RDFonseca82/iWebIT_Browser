@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.Win32;
 using iWebIT.SecureBrowser.WindowsEnrollment;
 
 namespace iWebIT.SecureBrowser.WindowsBootstrapper;
@@ -11,17 +12,19 @@ namespace iWebIT.SecureBrowser.WindowsBootstrapper;
 public static class Program
 {
     private const string EnrollmentUrl = "https://agent.iwebit.app/browser/v1/enrollment";
+    private const string BrowserVersion = "0.1.0";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public static async Task<int> Main(string[] args)
     {
         if (!args.Contains("enroll", StringComparer.OrdinalIgnoreCase))
         {
-            Console.Error.WriteLine("Uso: iWebIT.SecureBrowser.WindowsBootstrapper.exe enroll --idsync <IDSync>");
+            Console.Error.WriteLine(
+                "Uso: iWebIT.SecureBrowser.WindowsBootstrapper.exe enroll [--idsync <IDSync>] [--unattended]");
             return 2;
         }
 
-        var idSync = ReadOption(args, "--idsync");
+        var idSync = ReadIdSync(args);
         if (string.IsNullOrWhiteSpace(idSync))
         {
             Console.Error.WriteLine("O IDSync é obrigatório. A instalação foi cancelada.");
@@ -31,14 +34,15 @@ public static class Program
         try
         {
             var architecture = Environment.Is64BitOperatingSystem ? "x64" : "x86";
+            var installationId = CreateInstallationId(architecture);
             var request = new EnrollmentRequest(
                 idSync,
                 Environment.MachineName,
                 "Windows",
                 Environment.OSVersion.VersionString,
-                "0.1.0",
+                BrowserVersion,
                 architecture,
-                CreateInstallationId(architecture));
+                installationId);
 
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
             using var content = new StringContent(
@@ -53,7 +57,9 @@ public static class Program
                 enrollment.DeviceId!,
                 enrollment.SyncToken!,
                 enrollment.PolicyVersion,
-                DateTimeOffset.UtcNow);
+                DateTimeOffset.UtcNow,
+                installationId,
+                BrowserVersion);
 
             new EnrollmentStateStore().Save(state);
 
@@ -70,6 +76,42 @@ public static class Program
             Console.Error.WriteLine("Não foi possível concluir o enrollment seguro através do Agent API.");
             return 20;
         }
+    }
+
+    private static string? ReadIdSync(string[] args)
+    {
+        var explicitValue = ReadOption(args, "--idsync");
+        if (!string.IsNullOrWhiteSpace(explicitValue))
+            return explicitValue;
+
+        if (args.Contains("--unattended", StringComparer.OrdinalIgnoreCase))
+            return Environment.GetEnvironmentVariable("IWEBIT_IDSYNC");
+
+        if (Console.IsInputRedirected)
+            return Console.ReadLine();
+
+        Console.Write("Introduza o IDSync da empresa iWebIT: ");
+        var characters = new StringBuilder();
+
+        while (true)
+        {
+            var key = Console.ReadKey(intercept: true);
+            if (key.Key == ConsoleKey.Enter)
+                break;
+
+            if (key.Key == ConsoleKey.Backspace)
+            {
+                if (characters.Length > 0)
+                    characters.Length--;
+                continue;
+            }
+
+            if (!char.IsControl(key.KeyChar))
+                characters.Append(key.KeyChar);
+        }
+
+        Console.WriteLine();
+        return characters.ToString();
     }
 
     private static async Task<EnrollmentResponse> ReadEnrollmentAsync(HttpResponseMessage response)
@@ -114,7 +156,15 @@ public static class Program
 
     private static string CreateInstallationId(string architecture)
     {
-        var material = $"iwebit-secure-browser|{Environment.MachineName}|{architecture}";
+        var machineGuid = Registry.GetValue(
+            @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Cryptography",
+            "MachineGuid",
+            null)?.ToString();
+
+        var material = machineGuid is not null
+            ? $"iwebit-secure-browser|{machineGuid}|{architecture}"
+            : $"iwebit-secure-browser|{Environment.MachineName}|{architecture}";
+
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(material));
         return Convert.ToHexString(hash).ToLowerInvariant();
     }
