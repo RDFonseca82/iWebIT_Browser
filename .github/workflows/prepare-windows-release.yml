@@ -1,0 +1,56 @@
+name: Prepare iWebIT Secure Browser Windows release
+
+on:
+  workflow_dispatch:
+    inputs:
+      chromium_ref:
+        description: "Chromium upstream commit SHA (40 hexadecimal characters)"
+        required: true
+        type: string
+      browser_version:
+        description: "iWebIT browser version, for example 1.0.0"
+        required: true
+        type: string
+      channel:
+        description: "Release channel"
+        required: true
+        type: choice
+        options:
+          - stable
+          - beta
+          - preview
+
+jobs:
+  prepare:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout iWebIT browser repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build enrollment bootstrapper
+        shell: pwsh
+        run: dotnet publish src/windows-bootstrapper/IWebIT.SecureBrowser.WindowsBootstrapper.csproj --configuration Release --runtime win-x64 --self-contained true --output artifacts/bootstrapper
+
+      - name: Build Windows runtime
+        shell: pwsh
+        run: dotnet publish src/windows-runtime/IWebIT.SecureBrowser.WindowsRuntime.csproj --configuration Release --runtime win-x64 --self-contained true --output artifacts/runtime
+
+      - name: Validate pinned Chromium checkout
+        shell: pwsh
+        run: .\scripts\bootstrap-chromium.ps1 -ChromiumRoot "$env:RUNNER_TEMP\chromium\src" -ChromiumRef "${{ inputs.chromium_ref }}"
+
+      - name: Prepare release manifest
+        shell: pwsh
+        run: .\scripts\prepare-windows-release.ps1 -ChromiumRef "${{ inputs.chromium_ref }}" -BrowserVersion "${{ inputs.browser_version }}" -Channel "${{ inputs.channel }}"
+
+      - name: Upload preparation artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: iwebit-secure-browser-release-inputs-${{ inputs.browser_version }}
+          path: |
+            artifacts/
