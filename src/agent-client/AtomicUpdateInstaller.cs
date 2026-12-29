@@ -1,4 +1,4 @@
-namespace iWebIT.SecureBrowser.AgentClient;
+namespace iWebIT.WebControl.AgentClient;
 
 public sealed record UpdateInstallResult(
     bool Installed,
