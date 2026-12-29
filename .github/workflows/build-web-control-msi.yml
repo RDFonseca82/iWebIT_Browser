@@ -57,7 +57,7 @@ jobs:
       - name: Package managed browser extensions
         shell: pwsh
         env:
-          WEB_CONTROL_EXTENSION_PRIVATE_KEY: \${{ secrets.WEB_CONTROL_EXTENSION_PRIVATE_KEY }}
+          WEB_CONTROL_EXTENSION_PRIVATE_KEY: ${{ secrets.WEB_CONTROL_EXTENSION_PRIVATE_KEY }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:WEB_CONTROL_EXTENSION_PRIVATE_KEY)) {
             throw "O secret WEB_CONTROL_EXTENSION_PRIVATE_KEY não está configurado."
