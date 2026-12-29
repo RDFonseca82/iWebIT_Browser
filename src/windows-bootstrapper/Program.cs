@@ -13,7 +13,7 @@ namespace iWebIT.SecureBrowser.WindowsBootstrapper;
 public static class Program
 {
     private const string EnrollmentUrl = "https://agent.iwebit.app/browser/v1/enrollment";
-    private const string BrowserVersion = "0.1.1";
+    private const string BrowserVersion = "0.1.2";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     [STAThread]
