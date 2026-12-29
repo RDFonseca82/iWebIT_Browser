@@ -16,7 +16,10 @@ public sealed record BrowserInstallation(
     [property: JsonPropertyName("architecture")] string Architecture,
     [property: JsonPropertyName("profiles")] IReadOnlyList<BrowserProfile> Profiles,
     [property: JsonPropertyName("canApplyPolicies")] bool CanApplyPolicies,
-    [property: JsonPropertyName("canCollectTelemetry")] bool CanCollectTelemetry);
+    [property: JsonPropertyName("canCollectTelemetry")] bool CanCollectTelemetry,
+    [property: JsonPropertyName("managementMode")] string ManagementMode = "detected-only",
+    [property: JsonPropertyName("policyAdapter")] string? PolicyAdapter = null,
+    [property: JsonPropertyName("telemetrySource")] string? TelemetrySource = null);
 
 public sealed record BrowserDiscoverySnapshot(
     [property: JsonPropertyName("discoveredAtUtc")] DateTimeOffset DiscoveredAtUtc,
