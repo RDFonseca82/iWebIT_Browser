@@ -33,21 +33,25 @@ O browser nunca deve usar `cloud.iwebit.app` como endpoint de sincronização.
 
 ## Estado atual
 
-Este repositório começa pela fundação do produto:
+A fundação do produto está implementada:
 
 - arquitetura e fronteiras de segurança;
 - contrato de enrollment por IDSync;
-- regras para sincronização no agente;
+- bootstrapper interactivo com entrada protegida;
+- armazenamento DPAPI do estado de enrollment;
 - modelo inicial de políticas;
+- fila offline de telemetria;
+- verificação SHA-256 e assinatura RSA de pacotes;
 - validação automática do repositório.
 
-O código Chromium será integrado numa fase própria, mantendo as alterações iWebIT isoladas e atualizáveis face ao upstream Chromium.
+O próximo bloco é integrar o payload Chromium e fechar o MSI assinado, mantendo as alterações iWebIT isoladas e atualizáveis face ao upstream Chromium.
 
 ## Documentação
 
 - [Arquitetura](docs/architecture.md)
 - [Enrollment por IDSync](docs/idsync-enrollment.md)
 - [Sincronização com o agente](docs/agent-sync.md)
+- [Atualizações seguras](docs/updates.md)
 - [Roadmap](docs/roadmap.md)
 - [Modelo de políticas](src/management/policy.schema.json)
 - [Política de segurança](SECURITY.md)
