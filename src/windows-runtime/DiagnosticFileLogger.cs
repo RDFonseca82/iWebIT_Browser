@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using System.Text;
 
-namespace iWebIT.SecureBrowser.WindowsRuntime;
+namespace iWebIT.WebControl.WindowsRuntime;
 
 public sealed class DiagnosticFileLoggerProvider : ILoggerProvider
 {
