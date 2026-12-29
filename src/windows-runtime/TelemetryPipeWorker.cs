@@ -1,0 +1,165 @@
+using System.IO.Pipes;
+using System.Text.Json;
+using iWebIT.SecureBrowser.AgentClient;
+using iWebIT.SecureBrowser.WindowsEnrollment;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace iWebIT.SecureBrowser.WindowsRuntime;
+
+public sealed class TelemetryPipeWorker : BackgroundService
+{
+    private const string PipeName = "iWebIT.SecureBrowser.Telemetry.v1";
+    private const int BatchSize = 50;
+
+    private readonly AgentApiClient _agentClient;
+    private readonly EnrollmentStateStore _enrollmentStore;
+    private readonly TelemetryEventQueue _queue;
+    private readonly ILogger<TelemetryPipeWorker> _logger;
+
+    public TelemetryPipeWorker(
+        AgentApiClient agentClient,
+        EnrollmentStateStore enrollmentStore,
+        ILogger<TelemetryPipeWorker> logger)
+    {
+        _agentClient = agentClient;
+        _enrollmentStore = enrollmentStore;
+        _queue = new TelemetryEventQueue(capacity: 4096);
+        _logger = logger;
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            await using var pipe = new NamedPipeServerStream(
+                PipeName,
+                PipeDirection.In,
+                maxNumberOfServerInstances: 1,
+                PipeTransmissionMode.Byte,
+                PipeOptions.Asynchronous);
+
+            try
+            {
+                await pipe.WaitForConnectionAsync(stoppingToken);
+
+                using var reader = new StreamReader(pipe);
+                while (!stoppingToken.IsCancellationRequested &&
+                       pipe.IsConnected &&
+                       await reader.ReadLineAsync(stoppingToken) is { } line)
+                {
+                    if (TryParseEvent(line, out var browserEvent))
+                    {
+                        _queue.Enqueue(browserEvent);
+
+                        if (_queue.Count >= BatchSize)
+                            await FlushAsync(stoppingToken);
+                    }
+                    else
+                    {
+                        _logger.LogWarning("Evento de telemetria local rejeitado.");
+                    }
+                }
+
+                await FlushAsync(stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (IOException exception)
+            {
+                _logger.LogWarning(exception, "A ligação local de telemetria foi interrompida.");
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception, "Falha inesperada na ponte local de telemetria.");
+            }
+        }
+    }
+
+    private async Task FlushAsync(CancellationToken cancellationToken)
+    {
+        var batch = _queue.PeekBatch(BatchSize);
+        if (batch.Count == 0)
+            return;
+
+        EnrollmentState? state;
+        try
+        {
+            state = _enrollmentStore.Load();
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Não foi possível ler o enrollment para enviar telemetria.");
+            return;
+        }
+
+        if (state is null)
+        {
+            _logger.LogWarning("Telemetria mantida localmente: não existe enrollment válido.");
+            return;
+        }
+
+        try
+        {
+            await _agentClient.SendEventsAsync(
+                state.DeviceId,
+                state.SyncToken,
+                batch,
+                cancellationToken);
+
+            _queue.Acknowledge(batch);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogWarning(
+                exception,
+                "Falha no envio de telemetria; os eventos permanecem na fila local.");
+        }
+    }
+
+    private static bool TryParseEvent(
+        string line,
+        out BrowserEvent browserEvent)
+    {
+        browserEvent = default!;
+
+        if (string.IsNullOrWhiteSpace(line) || line.Length > 8192)
+            return false;
+
+        try
+        {
+            var parsed = JsonSerializer.Deserialize<BrowserEvent>(
+                line,
+                new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+            if (parsed is null ||
+                string.IsNullOrWhiteSpace(parsed.EventId) ||
+                !string.Equals(parsed.Type, "navigation", StringComparison.OrdinalIgnoreCase) ||
+                string.IsNullOrWhiteSpace(parsed.BrowserVersion) ||
+                parsed.Domain is null ||
+                parsed.Domain.Contains('/', StringComparison.Ordinal) ||
+                parsed.Domain.Contains(':', StringComparison.Ordinal) ||
+                parsed.Domain.Any(char.IsWhiteSpace) ||
+                (parsed.Decision is not ("allowed" or "blocked")))
+            {
+                return false;
+            }
+
+            browserEvent = parsed with
+            {
+                Domain = parsed.Domain.TrimEnd('.').ToLowerInvariant(),
+                Decision = parsed.Decision.ToLowerInvariant()
+            };
+
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+}
+
+using AgentApiClient = iWebIT.SecureBrowser.AgentClient.AgentClient;
