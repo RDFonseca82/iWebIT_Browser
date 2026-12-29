@@ -24,3 +24,9 @@ O adaptador rejeita políticas inválidas antes de produzir o JSON. A escrita no
 ## Segurança
 
 O adaptador não comunica com a Internet e não usa cloud.iwebit.app. Recebe uma política já sincronizada pelo cliente e produz apenas a configuração local do browser.
+
+## Extensões geridas
+
+A secção iWebIT `extensions` é convertida para `ExtensionInstallAllowlist`, `ExtensionInstallBlocklist` e `ExtensionInstallForcelist`. A instalação forçada deve usar o formato de ID de extensão aceite pelo Chromium; quando necessário, pode incluir o URL de atualização separado por ponto e vírgula.
+
+As extensões force-installed e as regras de allowlist/blocklist são políticas empresariais do Chromium e devem ser mantidas sob controlo administrativo. O browser não deve permitir que o utilizador altere essas regras localmente.
