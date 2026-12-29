@@ -29,7 +29,6 @@
 
     <Feature Id="WebControlFeature" Title="iWebIT Web Control" Level="1">
       <ComponentRef Id="WebControlRuntimeComponent" />
-      <ComponentRef Id="WebControlBootstrapperComponent" />
     </Feature>
 
     <Component Id="WebControlRuntimeComponent" Directory="WEBCONTROLFOLDER" Guid="*" Bitness="always64">
@@ -55,16 +54,13 @@
           Wait="yes" />
     </Component>
 
-    <Component Id="WebControlBootstrapperComponent" Directory="WEBCONTROLFOLDER" Guid="*" Bitness="always64">
-      <File
-          Id="WebControlBootstrapperExe"
-          Source="$(var.BootstrapperPublishDir)\iWebIT.SecureBrowser.WindowsBootstrapper.exe"
-          KeyPath="yes" />
-    </Component>
+    <Binary
+        Id="WebControlBootstrapperBinary"
+        SourceFile="$(var.BootstrapperPublishDir)\iWebIT.SecureBrowser.WindowsBootstrapper.exe" />
 
     <CustomAction
         Id="EnrollWebControl"
-        FileRef="WebControlBootstrapperExe"
+        BinaryRef="WebControlBootstrapperBinary"
         ExeCommand="enroll --idsync &quot;[IDSYNC]&quot; --ui-level [UILevel]"
         Execute="deferred"
         Impersonate="no"
