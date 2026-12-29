@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -38,7 +40,7 @@ public sealed class AgentClient
             cancellationToken);
 
         if (!response.IsSuccessStatusCode)
-            throw await EnrollmentException.FromResponseAsync(response);
+            throw EnrollmentException.FromResponse(response);
 
         var result = await DeserializeRequiredAsync<EnrollmentResponse>(response, cancellationToken);
 
@@ -174,7 +176,7 @@ public sealed class EnrollmentException : Exception
 {
     public EnrollmentException(string message) : base(message) { }
 
-    public static async Task<EnrollmentException> FromResponseAsync(HttpResponseMessage response)
+    public static EnrollmentException FromResponse(HttpResponseMessage response)
     {
         var status = response.StatusCode switch
         {
@@ -185,6 +187,67 @@ public sealed class EnrollmentException : Exception
         };
 
         return new EnrollmentException($"{status} (HTTP {(int)response.StatusCode}).");
+    }
+}
+
+public static class Program
+{
+    public static async Task<int> Main(string[] args)
+    {
+        if (!args.Contains("enroll", StringComparer.OrdinalIgnoreCase))
+        {
+            Console.Error.WriteLine("Uso: iWebIT.SecureBrowser.AgentClient.exe enroll --idsync <IDSync>");
+            return 2;
+        }
+
+        var idSync = ReadOption(args, "--idsync");
+        if (string.IsNullOrWhiteSpace(idSync))
+        {
+            Console.Error.WriteLine("O IDSync é obrigatório.");
+            return 20;
+        }
+
+        try
+        {
+            var architecture = Environment.Is64BitOperatingSystem ? "x64" : "x86";
+            var request = new EnrollmentRequest(
+                idSync,
+                Environment.MachineName,
+                "Windows",
+                Environment.OSVersion.VersionString,
+                "0.1.0",
+                architecture,
+                CreateInstallationId(architecture));
+
+            var result = await new AgentClient().EnrollAsync(request);
+            Console.WriteLine($"Enrollment validado para {result.CompanyName ?? result.CompanyId}.");
+            return 0;
+        }
+        catch (EnrollmentException exception)
+        {
+            Console.Error.WriteLine(exception.Message);
+            return 20;
+        }
+        catch
+        {
+            Console.Error.WriteLine("Não foi possível validar o enrollment através do Agent API.");
+            return 20;
+        }
+    }
+
+    private static string? ReadOption(string[] args, string name)
+    {
+        var index = Array.FindIndex(args, value =>
+            string.Equals(value, name, StringComparison.OrdinalIgnoreCase));
+
+        return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
+    }
+
+    private static string CreateInstallationId(string architecture)
+    {
+        var material = $"iwebit-secure-browser|{Environment.MachineName}|{architecture}";
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(material));
+        return Convert.ToHexString(hash).ToLowerInvariant();
     }
 }
 
