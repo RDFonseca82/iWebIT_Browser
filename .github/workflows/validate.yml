@@ -1,8 +1,8 @@
-name: Validate iWebIT Secure Browser foundation
+name: Validate iWebIT Browser Control Agent
 
 on:
   push:
-    branches: [main, development]
+    branches: [main, development, browser-control-agent]
   pull_request:
 
 jobs:
@@ -19,9 +19,11 @@ jobs:
           test "$(jq -r '.managementPortalUrl' config/endpoints.json)" = "https://cloud.iwebit.app"
           test "$(jq -r '.browserMayCallManagementPortal' config/endpoints.json)" = "false"
           if command -v rg >/dev/null 2>&1; then
-            ! rg -n "https://cloud\.iwebit\.app"               --glob '!README.md'               --glob '!docs/**'               --glob '!config/endpoints.json'               --glob '!.github/workflows/validate.yml'               --glob '!src/agent-client/Program.cs' .
+            ! rg -n "https://cloud\.iwebit\.app" --glob '!README.md' --glob '!docs/**' --glob '!config/endpoints.json' --glob '!.github/workflows/validate.yml' --glob '!src/agent-client/Program.cs' .
+            ! rg -n "chromium-integration|chromium-ui|prepare-windows-release|resolve-latest-chromium|bootstrap-chromium" .
           else
-            ! git grep -n -E "https://cloud\.iwebit\.app" --               .               ':(exclude)README.md'               ':(exclude)docs/**'               ':(exclude)config/endpoints.json'               ':(exclude).github/workflows/validate.yml'               ':(exclude)src/agent-client/Program.cs'
+            ! git grep -n -E "https://cloud\.iwebit\.app" -- . ':(exclude)README.md' ':(exclude)docs/**' ':(exclude)config/endpoints.json' ':(exclude).github/workflows/validate.yml' ':(exclude)src/agent-client/Program.cs'
+            ! git grep -n -E "chromium-integration|chromium-ui|prepare-windows-release|resolve-latest-chromium|bootstrap-chromium" --
           fi
 
       - name: Validate JSON
@@ -29,6 +31,7 @@ jobs:
         run: |
           jq empty config/endpoints.json
           jq empty src/management/policy.schema.json
+          jq empty config/browser-control-policy.schema.json
 
       - name: Build Agent API client
         uses: actions/setup-dotnet@v4
@@ -61,31 +64,18 @@ jobs:
           git diff --check
           test -f README.md
           test -f SECURITY.md
-          test -f docs/architecture.md
+          test -f docs/browser-control-agent.md
           test -f docs/idsync-enrollment.md
-          test -f docs/enrollment-state.md
           test -f docs/agent-sync.md
           test -f docs/policy-engine.md
-          test -f docs/chromium-policies.md
-          test -f docs/chromium-policy-status.md
           test -f docs/agent-compatibility.md
           test -f docs/updates.md
           test -f docs/windows-runtime.md
-          test -f docs/chromium-integration.md
-          test -f docs/chromium-upstream.md
-          test -f docs/windows-release-pipeline.md
-          test -f scripts/prepare-windows-release.ps1
-          test -f scripts/resolve-latest-chromium.ps1
-          test -f scripts/bootstrap-chromium.ps1
-          test -f src/chromium-integration/policy-cache.example.json
-          test -f src/chromium-ui/policy-status.html
-          test -f src/chromium-ui/policy-status.css
-          test -f src/chromium-ui/policy-status.js
+          test -f docs/roadmap.md
+          test -f config/browser-control-policy.schema.json
+          test -f docs/browser-support-matrix.md
           if command -v rg >/dev/null 2>&1; then
-            ! rg -n "agent\.iwebit\.app|cloud\.iwebit\.app|fetch\(|XMLHttpRequest" src/chromium-ui
             ! rg -n "script_linux\.php|script_api\.php" src installer tests
           else
-            ! git grep -n -E "agent\.iwebit\.app|cloud\.iwebit\.app|fetch\(|XMLHttpRequest" -- src/chromium-ui
             ! git grep -n -E "script_linux\.php|script_api\.php" -- src installer tests
           fi
-          test -f docs/roadmap.md
