@@ -42,6 +42,7 @@ A fundação do produto está implementada:
 - modelo inicial de políticas;
 - fila offline de telemetria;
 - verificação SHA-256 e assinatura RSA de pacotes;
+- serviço Windows runtime com cache local de políticas;
 - validação automática do repositório.
 
 O próximo bloco é integrar o payload Chromium e fechar o MSI assinado, mantendo as alterações iWebIT isoladas e atualizáveis face ao upstream Chromium.
@@ -52,6 +53,7 @@ O próximo bloco é integrar o payload Chromium e fechar o MSI assinado, mantend
 - [Enrollment por IDSync](docs/idsync-enrollment.md)
 - [Sincronização com o agente](docs/agent-sync.md)
 - [Atualizações seguras](docs/updates.md)
+- [Windows Runtime](docs/windows-runtime.md)
 - [Roadmap](docs/roadmap.md)
 - [Modelo de políticas](src/management/policy.schema.json)
 - [Política de segurança](SECURITY.md)
