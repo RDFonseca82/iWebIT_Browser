@@ -75,6 +75,7 @@ jobs:
           test -f docs/chromium-upstream.md
           test -f docs/windows-release-pipeline.md
           test -f scripts/prepare-windows-release.ps1
+          test -f scripts/resolve-latest-chromium.ps1
           test -f scripts/bootstrap-chromium.ps1
           test -f src/chromium-integration/policy-cache.example.json
           test -f src/chromium-ui/policy-status.html
