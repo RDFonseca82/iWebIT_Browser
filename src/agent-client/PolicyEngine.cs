@@ -18,7 +18,9 @@ public sealed record NavigationResult(
 
 public sealed record BrowserPolicyDocument(
     [property: JsonPropertyName("policyVersion")] int PolicyVersion,
-    [property: JsonPropertyName("browser")] BrowserPolicy Browser);
+    [property: JsonPropertyName("browser")] BrowserPolicy? Browser,
+    [property: JsonPropertyName("issuedAt")] DateTimeOffset? IssuedAt = null,
+    [property: JsonPropertyName("expiresAt")] DateTimeOffset? ExpiresAt = null);
 
 public sealed record BrowserPolicy(
     [property: JsonPropertyName("urlBlocklist")] IReadOnlyList<string>? UrlBlocklist,
@@ -27,6 +29,113 @@ public sealed record BrowserPolicy(
     [property: JsonPropertyName("guestMode")] string? GuestMode = null,
     [property: JsonPropertyName("devTools")] string? DevTools = null,
     [property: JsonPropertyName("downloads")] string? Downloads = null);
+
+public sealed record PolicyValidationResult(
+    bool IsValid,
+    IReadOnlyList<string> Errors);
+
+public static class PolicyValidator
+{
+    private static readonly HashSet<string> IncognitoModes =
+        new(StringComparer.OrdinalIgnoreCase) { "allowed", "disabled", "forced" };
+
+    private static readonly HashSet<string> GuestModes =
+        new(StringComparer.OrdinalIgnoreCase) { "allowed", "disabled" };
+
+    private static readonly HashSet<string> DevToolsModes =
+        new(StringComparer.OrdinalIgnoreCase) { "allowed", "disabled" };
+
+    private static readonly HashSet<string> DownloadModes =
+        new(StringComparer.OrdinalIgnoreCase) { "allowed", "blocked", "restricted" };
+
+    public static PolicyValidationResult Validate(
+        BrowserPolicyDocument? document,
+        DateTimeOffset now)
+    {
+        var errors = new List<string>();
+
+        if (document is null)
+        {
+            errors.Add("A política está vazia.");
+            return new(false, errors);
+        }
+
+        if (document.PolicyVersion < 1)
+            errors.Add("policyVersion tem de ser maior ou igual a 1.");
+
+        if (document.Browser is null)
+        {
+            errors.Add("A secção browser é obrigatória.");
+        }
+        else
+        {
+            ValidateRules(document.Browser.UrlBlocklist, "browser.urlBlocklist", errors);
+            ValidateRules(document.Browser.UrlAllowlist, "browser.urlAllowlist", errors);
+            ValidateEnum(document.Browser.IncognitoMode, "browser.incognitoMode", IncognitoModes, errors);
+            ValidateEnum(document.Browser.GuestMode, "browser.guestMode", GuestModes, errors);
+            ValidateEnum(document.Browser.DevTools, "browser.devTools", DevToolsModes, errors);
+            ValidateEnum(document.Browser.Downloads, "browser.downloads", DownloadModes, errors);
+        }
+
+        if (document.IssuedAt.HasValue &&
+            document.IssuedAt.Value > now.AddMinutes(5))
+        {
+            errors.Add("A política tem uma data de emissão futura.");
+        }
+
+        if (document.ExpiresAt.HasValue &&
+            document.ExpiresAt.Value <= now)
+        {
+            errors.Add("A política está expirada.");
+        }
+
+        if (document.IssuedAt.HasValue &&
+            document.ExpiresAt.HasValue &&
+            document.ExpiresAt.Value <= document.IssuedAt.Value)
+        {
+            errors.Add("expiresAt tem de ser posterior a issuedAt.");
+        }
+
+        return new(errors.Count == 0, errors);
+    }
+
+    private static void ValidateRules(
+        IReadOnlyList<string>? rules,
+        string name,
+        ICollection<string> errors)
+    {
+        if (rules is null)
+        {
+            errors.Add($"{name} é obrigatória.");
+            return;
+        }
+
+        foreach (var rule in rules)
+        {
+            if (string.IsNullOrWhiteSpace(rule))
+            {
+                errors.Add($"{name} contém uma regra vazia.");
+                continue;
+            }
+
+            if (rule.Length > 2048)
+                errors.Add($"{name} contém uma regra demasiado longa.");
+
+            if (rule.Any(char.IsControl))
+                errors.Add($"{name} contém uma regra com caracteres de controlo.");
+        }
+    }
+
+    private static void ValidateEnum(
+        string? value,
+        string name,
+        ISet<string> allowed,
+        ICollection<string> errors)
+    {
+        if (value is not null && !allowed.Contains(value))
+            errors.Add($"{name} contém um valor não suportado.");
+    }
+}
 
 public static class PolicyEngine
 {
@@ -49,10 +158,29 @@ public static class PolicyEngine
         return new(NavigationDecision.Allowed, "Sem regra de bloqueio aplicável.");
     }
 
+    public static NavigationResult Evaluate(
+        string rawUrl,
+        BrowserPolicyDocument document,
+        DateTimeOffset now)
+    {
+        var validation = PolicyValidator.Validate(document, now);
+        if (!validation.IsValid)
+        {
+            return new(
+                NavigationDecision.Blocked,
+                $"Política inválida: {string.Join(" ", validation.Errors)}");
+        }
+
+        return Evaluate(rawUrl, document.Browser!);
+    }
+
     public static BrowserPolicy ParsePolicy(JsonElement policy)
     {
-        var result = policy.Deserialize<BrowserPolicy>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
-        return result ?? throw new InvalidDataException("Política do browser vazia ou inválida.");
+        var result = policy.Deserialize<BrowserPolicy>(
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+        return result ?? throw new InvalidDataException(
+            "Política do browser vazia ou inválida.");
     }
 
     private static string? FindMatch(IReadOnlyList<string>? rules, Uri uri)
@@ -88,8 +216,13 @@ public static class PolicyEngine
         hostRule = hostRule.TrimStart('.');
         var hostname = uri.Host.TrimEnd('.');
 
-        var hostMatches = string.Equals(hostname, hostRule, StringComparison.OrdinalIgnoreCase) ||
-                          hostname.EndsWith($".{hostRule}", StringComparison.OrdinalIgnoreCase);
+        var hostMatches = string.Equals(
+                              hostname,
+                              hostRule,
+                              StringComparison.OrdinalIgnoreCase) ||
+                          hostname.EndsWith(
+                              $".{hostRule}",
+                              StringComparison.OrdinalIgnoreCase);
 
         if (!hostMatches)
             return false;
@@ -100,7 +233,10 @@ public static class PolicyEngine
 
     private static bool GlobMatches(string pattern, string value)
     {
-        var regex = "^" + Regex.Escape(pattern).Replace("\\*", ".*") + "$";
-        return Regex.IsMatch(value, regex, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        var regex = "^" + Regex.Escape(pattern).Replace("\\*", ".*");
+        return Regex.IsMatch(
+            value,
+            regex,
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     }
 }
