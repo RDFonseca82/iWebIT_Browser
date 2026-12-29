@@ -26,9 +26,21 @@ function domainFromUrl(url) {
   }
 }
 
+function detectBrowserFamily() {
+  const userAgent = navigator.userAgent || "";
+  if (userAgent.includes("Edg/")) return "edge";
+  if (userAgent.includes("Firefox/")) return "firefox";
+  return "chrome";
+}
+
 function sendEvent(event) {
   const port = connectNativeHost();
-  if (port) port.postMessage(event);
+  if (port) {
+    port.postMessage({
+      browserFamily: event.browserFamily || detectBrowserFamily(),
+      ...event
+    });
+  }
 }
 
 function nowIso() {
