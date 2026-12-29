@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent.iwebit.app/schemas/browser-control-policy.v1.json",
+  "title": "iWebIT Browser Control Policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["policyVersion", "enabled", "browserTargets", "navigation", "telemetry", "categories"],
+  "properties": {
+    "policyVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "browserTargets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "chrome",
+          "edge",
+          "chromium",
+          "brave",
+          "vivaldi",
+          "opera",
+          "firefox",
+          "firefox-esr",
+          "waterfox",
+          "librewolf",
+          "tor"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "navigation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["allow", "block", "audit"]
+        },
+        "blocklist": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "allowlist": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "blockedPageUrl": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "telemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "urlMode", "collectActiveTime"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "urlMode": {
+          "type": "string",
+          "enum": ["domain", "path", "full"]
+        },
+        "collectTitle": { "type": "boolean", "default": false },
+        "collectDownloads": { "type": "boolean", "default": true },
+        "collectActiveTime": { "type": "boolean" },
+        "retentionDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        }
+      }
+    },
+    "categories": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "lists"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["disabled", "audit", "block"]
+        },
+        "lists": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "adult",
+              "gambling",
+              "malware",
+              "phishing",
+              "social",
+              "streaming",
+              "shopping",
+              "cloud-storage",
+              "cryptocurrency",
+              "piracy",
+              "anonymizers",
+              "weapons"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "exceptions": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}
