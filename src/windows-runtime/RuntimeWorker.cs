@@ -1,6 +1,7 @@
 using iWebIT.SecureBrowser.AgentClient;
 using AgentApiClient = iWebIT.SecureBrowser.AgentClient.AgentClient;
 using iWebIT.SecureBrowser.WindowsEnrollment;
+using iWebIT.WebControl.BrowserDiscovery;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -15,17 +16,20 @@ public sealed class RuntimeWorker : BackgroundService
     private readonly EnrollmentStateStore _enrollmentStore;
     private readonly PolicyCacheStore _cacheStore;
     private readonly ILogger<RuntimeWorker> _logger;
+    private readonly WindowsBrowserDiscovery _browserDiscovery;
 
     public RuntimeWorker(
         AgentApiClient agentClient,
         EnrollmentStateStore enrollmentStore,
         PolicyCacheStore cacheStore,
-        ILogger<RuntimeWorker> logger)
+        ILogger<RuntimeWorker> logger,
+        WindowsBrowserDiscovery browserDiscovery)
     {
         _agentClient = agentClient;
         _enrollmentStore = enrollmentStore;
         _cacheStore = cacheStore;
         _logger = logger;
+        _browserDiscovery = browserDiscovery;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -97,6 +101,8 @@ public sealed class RuntimeWorker : BackgroundService
                 response.NextPolicySyncSeconds);
 
             _cacheStore.Save(response, managedPolicy, snapshot);
+
+            await ReportBrowserInventoryAsync(state, response.PolicyVersion, cancellationToken);
 
             _logger.LogInformation(
                 "Política {PolicyVersion} sincronizada e guardada em cache.",
