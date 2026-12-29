@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>iWebIT.SecureBrowser.WindowsRuntime</AssemblyName>
+    <RootNamespace>iWebIT.SecureBrowser.WindowsRuntime</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../agent-client/IWebIT.SecureBrowser.AgentClient.csproj" />
+    <ProjectReference Include="../windows-enrollment/IWebIT.SecureBrowser.WindowsEnrollment.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="8.0.1" />
+  </ItemGroup>
+
+</Project>
