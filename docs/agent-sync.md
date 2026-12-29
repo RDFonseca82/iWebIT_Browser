@@ -54,3 +54,11 @@ A recolha de conteúdo, passwords, dados de formulários e query strings complet
 - nunca bloquear a navegação normal por uma falha temporária de telemetria;
 - aplicar imediatamente uma política local válida;
 - apagar ou anonimizar eventos segundo a política de retenção.
+
+## Telemetria local
+
+A navegação gera eventos com apenas o domínio normalizado, decisão, versão da política e versão do browser. Caminhos e query strings não são enviados por defeito.
+
+Os eventos são deduplicados por EventId, acumulados numa fila limitada e enviados em lotes. Se o Agent API estiver indisponível, a navegação não fica bloqueada; o lote permanece pendente para nova tentativa pelo runtime.
+
+O agente existente ainda usa os endpoints legados de scripts. A integração das rotas específicas do browser deve ser feita no Agent API real antes de ativar o envio em produção.
