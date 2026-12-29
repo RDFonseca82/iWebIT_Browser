@@ -292,7 +292,10 @@ public sealed record BrowserEvent(
     [property: JsonPropertyName("browserChannel")] string? BrowserChannel = null,
     [property: JsonPropertyName("executablePath")] string? ExecutablePath = null,
     [property: JsonPropertyName("canApplyPolicies")] bool? CanApplyPolicies = null,
-    [property: JsonPropertyName("canCollectTelemetry")] bool? CanCollectTelemetry = null);
+    [property: JsonPropertyName("canCollectTelemetry")] bool? CanCollectTelemetry = null,
+    [property: JsonPropertyName("extensionVersion")] string? ExtensionVersion = null,
+    [property: JsonPropertyName("activeSeconds")] int? ActiveSeconds = null,
+    [property: JsonPropertyName("reason")] string? Reason = null);
 
 public sealed record UpdateResponse(
     [property: JsonPropertyName("available")] bool Available,
