@@ -45,7 +45,7 @@ jobs:
             $version = if ($env:REF_NAME -match '^web-control-v') {
               $env:REF_NAME -replace '^web-control-v', ''
             } else {
-              '0.1.8'
+              '0.1.9'
             }
           }
           if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
