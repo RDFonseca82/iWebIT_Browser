@@ -289,7 +289,10 @@ public sealed record BrowserEvent(
 
 public sealed record UpdateResponse(
     [property: JsonPropertyName("available")] bool Available,
+    [property: JsonPropertyName("releaseId")] long? ReleaseId,
+    [property: JsonPropertyName("channel")] string? Channel,
     [property: JsonPropertyName("version")] string? Version,
     [property: JsonPropertyName("packageUrl")] string? PackageUrl,
     [property: JsonPropertyName("sha256")] string? Sha256,
-    [property: JsonPropertyName("signature")] string? Signature);
+    [property: JsonPropertyName("signature")] string? Signature,
+    [property: JsonPropertyName("releasedAt")] DateTimeOffset? ReleasedAt);
