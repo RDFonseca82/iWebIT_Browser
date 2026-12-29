@@ -1,15 +1,15 @@
-using AgentApiClient = iWebIT.SecureBrowser.AgentClient.AgentClient;
+using AgentApiClient = iWebIT.WebControl.AgentClient.AgentClient;
 using System.IO.Pipes;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text.Json;
-using iWebIT.SecureBrowser.AgentClient;
-using iWebIT.SecureBrowser.WindowsEnrollment;
+using iWebIT.WebControl.AgentClient;
+using iWebIT.WebControl.WindowsEnrollment;
 using iWebIT.WebControl.BrowserDiscovery;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace iWebIT.SecureBrowser.WindowsRuntime;
+namespace iWebIT.WebControl.WindowsRuntime;
 
 public sealed class TelemetryPipeWorker : BackgroundService
 {
