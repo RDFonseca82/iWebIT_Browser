@@ -170,19 +170,32 @@ public sealed class AgentClient
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
-        if (request.RequestUri is null ||
-            request.RequestUri.Scheme != Uri.UriSchemeHttps ||
-            !string.Equals(request.RequestUri.Host, "agent.iwebit.app", StringComparison.OrdinalIgnoreCase))
+        var requestUri = request.RequestUri;
+        if (requestUri is null)
+            throw new InvalidOperationException("O Agent API recebeu uma URI vazia.");
+
+        var absoluteUri = requestUri.IsAbsoluteUri
+            ? requestUri
+            : new Uri(
+                _http.BaseAddress
+                    ?? throw new InvalidOperationException("O Agent API não tem BaseAddress configurado."),
+                requestUri);
+
+        if (absoluteUri.Scheme != Uri.UriSchemeHttps ||
+            !string.Equals(absoluteUri.Host, "agent.iwebit.app", StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException("O browser só pode comunicar com https://agent.iwebit.app.");
         }
+
+        request.RequestUri = absoluteUri;
+        var path = absoluteUri.AbsolutePath;
 
         try
         {
             _logger?.LogInformation(
                 "HTTP request iniciado: {Method} {Path}.",
                 request.Method.Method,
-                request.RequestUri?.AbsolutePath);
+                path);
 
             var response = await _http.SendAsync(
                 request,
@@ -192,7 +205,7 @@ public sealed class AgentClient
             _logger?.LogInformation(
                 "HTTP response recebido: {Method} {Path}, HTTP {StatusCode}, ContentLength={ContentLength}.",
                 request.Method.Method,
-                request.RequestUri?.AbsolutePath,
+                path,
                 (int)response.StatusCode,
                 response.Content.Headers.ContentLength);
 
@@ -203,7 +216,7 @@ public sealed class AgentClient
             _logger?.LogWarning(
                 "HTTP request cancelado: {Method} {Path}.",
                 request.Method.Method,
-                request.RequestUri?.AbsolutePath);
+                path);
             throw;
         }
         catch (Exception exception)
@@ -212,7 +225,7 @@ public sealed class AgentClient
                 exception,
                 "Falha HTTP: {Method} {Path}.",
                 request.Method.Method,
-                request.RequestUri?.AbsolutePath);
+                path);
             throw;
         }
     }
