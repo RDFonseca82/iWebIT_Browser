@@ -34,7 +34,7 @@
     <Component Id="WebControlRuntimeComponent" Directory="WEBCONTROLFOLDER" Guid="*" Bitness="always64">
       <File
           Id="WebControlRuntimeExe"
-          Source="$(var.RuntimePublishDir)\iWebIT.SecureBrowser.WindowsRuntime.exe"
+          Source="$(var.RuntimePublishDir)\iWebIT.WebControl.WindowsRuntime.exe"
           KeyPath="yes" />
       <ServiceInstall
           Id="WebControlRuntimeService"
@@ -56,7 +56,7 @@
 
     <Binary
         Id="WebControlBootstrapperBinary"
-        SourceFile="$(var.BootstrapperPublishDir)\iWebIT.SecureBrowser.WindowsBootstrapper.exe" />
+        SourceFile="$(var.BootstrapperPublishDir)\iWebIT.WebControl.WindowsBootstrapper.exe" />
 
     <CustomAction
         Id="EnrollWebControl"
