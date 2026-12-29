@@ -12,8 +12,12 @@ namespace iWebIT.SecureBrowser.WindowsBootstrapper;
 
 public static class Program
 {
-    private const string EnrollmentUrl = "https://agent.iwebit.app/browser/v1/enrollment";
-    private const string BrowserVersion = "0.1.5";
+    private static readonly string[] EnrollmentUrls =
+    [
+        "https://agent.iwebit.app/browser/v1/enrollment",
+        "https://agent.iwebit.app/api/browser/v1/enrollment"
+    ];
+    private const string BrowserVersion = "0.1.6";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     [STAThread]
@@ -47,11 +51,7 @@ public static class Program
                 installationId);
 
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-            using var content = new StringContent(
-                JsonSerializer.Serialize(request, JsonOptions),
-                Encoding.UTF8,
-                "application/json");
-            using var response = await http.PostAsync(EnrollmentUrl, content);
+            using var response = await PostEnrollmentAsync(http, request);
 
             var enrollment = await ReadEnrollmentAsync(response);
             var state = new EnrollmentState(
@@ -175,6 +175,32 @@ public static class Program
         return form.ShowDialog() == DialogResult.OK
             ? input.Text.Trim()
             : null;
+    }
+
+    private static async Task<HttpResponseMessage> PostEnrollmentAsync(
+        HttpClient http,
+        EnrollmentRequest request)
+    {
+        HttpResponseMessage? lastResponse = null;
+
+        foreach (var endpoint in EnrollmentUrls)
+        {
+            using var content = new StringContent(
+                JsonSerializer.Serialize(request, JsonOptions),
+                Encoding.UTF8,
+                "application/json");
+
+            var response = await http.PostAsync(endpoint, content);
+            lastResponse?.Dispose();
+
+            if (response.StatusCode != HttpStatusCode.NotFound)
+                return response;
+
+            lastResponse = response;
+        }
+
+        return lastResponse
+            ?? throw new EnrollmentException("Não existem endpoints de enrollment configurados.");
     }
 
     private static async Task<EnrollmentResponse> ReadEnrollmentAsync(HttpResponseMessage response)
