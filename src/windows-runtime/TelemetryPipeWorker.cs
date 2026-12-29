@@ -1,3 +1,4 @@
+using AgentApiClient = iWebIT.SecureBrowser.AgentClient.AgentClient;
 using System.IO.Pipes;
 using System.Text.Json;
 using iWebIT.SecureBrowser.AgentClient;
@@ -162,4 +163,3 @@ public sealed class TelemetryPipeWorker : BackgroundService
     }
 }
 
-using AgentApiClient = iWebIT.SecureBrowser.AgentClient.AgentClient;
