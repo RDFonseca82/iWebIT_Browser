@@ -1,69 +1,112 @@
-# iWebIT Secure Browser
+# iWebIT Browser Control Agent
 
-Browser empresarial baseado em Chromium e integrado com a plataforma iWebIT.
+Agente Windows empresarial integrado com a plataforma iWebIT para descobrir, configurar e monitorizar browsers instalados no computador.
 
-## Princípios obrigatórios
+O projeto deixou de ter como objetivo distribuir um browser próprio baseado em Chromium. O objetivo passa a ser controlar, dentro dos limites suportados por cada fornecedor, o maior número possível de browsers instalados.
 
-- O **IDSync existente da empresa** é obrigatório no primeiro arranque/instalação.
-- Sem um IDSync válido, a instalação não deve concluir e o browser não deve ficar funcional.
-- Todas as sincronizações do browser são feitas exclusivamente através de `https://agent.iwebit.app`.
-- `https://cloud.iwebit.app` é apenas o portal de gestão para administradores.
-- O browser deve reutilizar o modelo existente de empresas, dispositivos e agentes iWebIT.
-- As políticas devem continuar a ser aplicadas localmente quando o dispositivo fica temporariamente offline.
-- Todos os binários de produção devem ser assinados e atualizados através de um canal controlado.
+## Objetivos
+
+- detetar browsers instalados e as respetivas versões;
+- identificar os perfis e o estado de gestão de cada browser;
+- aplicar políticas empresariais;
+- bloquear URLs, domínios e categorias;
+- instalar e manter uma extensão iWebIT gerida;
+- receber telemetria de navegação e utilização;
+- manter uma fila offline e sincronizar posteriormente;
+- operar exclusivamente através de `https://agent.iwebit.app`.
+
+O portal `https://cloud.iwebit.app` continua a ser apenas a interface de gestão. O agente nunca sincroniza diretamente com o portal.
+
+## Browsers suportados
+
+A implementação deve usar adaptadores por browser, porque os nomes das políticas e os mecanismos de instalação forçada não são iguais.
+
+Fase inicial:
+
+- Google Chrome;
+- Microsoft Edge;
+- Chromium;
+- Brave;
+- Vivaldi;
+- Opera.
+
+Firefox e browsers não baseados em Chromium ficam fora do primeiro ciclo. O agente pode detetar a instalação, mas não deve afirmar que consegue aplicar controlo ou telemetria completa sem um adaptador específico.
 
 ## Arquitetura
 
 ```text
 iWebIT Cloud Portal
-  Administração de empresas, políticas, dispositivos, telemetria e releases
-                  │
-                  │ configuração/gestão
-                  ▼
+  políticas, categorias, dispositivos, browsers, utilizadores e telemetria
+                         │
+                         │ gestão
+                         ▼
 agent.iwebit.app
-  Enrollment por IdSync, sincronização de políticas, telemetria e atualizações
-                  │
-                  │ HTTPS
-                  ▼
-iWebIT Secure Browser
-  Chromium + políticas locais + cliente de sincronização + updater
+  enrollment IDSync, políticas, listas de categorias, telemetria e releases
+                         │
+                         │ HTTPS
+                         ▼
+iWebIT Browser Control Agent
+  serviço Windows + descoberta + adaptadores + fila offline
+          │                         │
+          │ Native Messaging        │ políticas empresariais
+          ▼                         ▼
+extensão iWebIT gerida       Registry/Enterprise Policies
+          │
+          ▼
+Chrome / Edge / outros Chromium
 ```
 
-O browser nunca deve usar `cloud.iwebit.app` como endpoint de sincronização.
+O agente e a extensão não enviam dados para `cloud.iwebit.app`.
 
-## Estado atual
+## Telemetria
 
-A fundação do produto está implementada:
+A extensão recolhe eventos de navegação e utilização e envia-os para o agente local. O agente valida, associa o evento ao dispositivo/empresa/utilizador Windows e entrega-o ao `agent.iwebit.app`.
 
-- arquitetura e fronteiras de segurança;
-- contrato de enrollment por IDSync;
-- bootstrapper interactivo com entrada protegida;
-- armazenamento DPAPI do estado de enrollment;
-- modelo inicial de políticas;
-- fila offline de telemetria;
-- verificação SHA-256 e assinatura RSA de pacotes;
-- serviço Windows runtime com cache local de políticas;
-- validação automática do repositório.
+O modelo deve suportar:
 
-O próximo bloco é integrar o payload Chromium e fechar o MSI assinado, mantendo as alterações iWebIT isoladas e atualizáveis face ao upstream Chromium.
+- browser e versão;
+- perfil e utilizador Windows;
+- domínio e URL, de acordo com a política de privacidade da empresa;
+- título da página, opcional;
+- início, conclusão e erro de navegação;
+- tempo de permanência estimado com base na aba ativa;
+- downloads;
+- bloqueios e motivo da decisão;
+- versão da política;
+- versão da extensão;
+- estado offline e sincronização posterior.
 
-## Documentação
+Por defeito, a telemetria deve guardar apenas o domínio. A recolha de caminho completo, query string ou título exige ativação explícita pela empresa e uma política de retenção.
 
-- [Arquitetura](docs/architecture.md)
-- [Enrollment por IDSync](docs/idsync-enrollment.md)
-- [Sincronização com o agente](docs/agent-sync.md)
-- [Atualizações seguras](docs/updates.md)
-- [Windows Runtime](docs/windows-runtime.md)
-- [Roadmap](docs/roadmap.md)
-- [Modelo de políticas](src/management/policy.schema.json)
-- [Política de segurança](SECURITY.md)
+Nunca devem ser recolhidos passwords, conteúdo de páginas, teclas, formulários ou dados de cartões.
+
+## Controlo e categorias
+
+O bloqueio deve ser aplicado primeiro através das políticas empresariais nativas do browser. A extensão serve para telemetria, experiência de bloqueio e compatibilidade adicional; não deve ser o único mecanismo de segurança.
+
+As categorias são listas de domínios geridas pela iWebIT, versionadas, assinadas e descarregadas pelo agente. Cada política pode definir:
+
+- categoria em modo permitido, bloqueado ou auditoria;
+- exceções por domínio;
+- regras por empresa, grupo, dispositivo ou utilizador;
+- horário de aplicação;
+- página de bloqueio;
+- retenção de telemetria.
 
 ## Repositórios e endpoints
 
-- Código do browser: [iWebIT_Browser](https://github.com/RDFonseca82/iWebIT_Browser)
-- Endpoint de sincronização: [agent.iwebit.app](https://agent.iwebit.app)
-- Portal de gestão: [cloud.iwebit.app](https://cloud.iwebit.app)
+- Código: [iWebIT_Browser](https://github.com/RDFonseca82/iWebIT_Browser)
+- Sincronização: [agent.iwebit.app](https://agent.iwebit.app)
+- Portal: [cloud.iwebit.app](https://cloud.iwebit.app)
 
-## Licenciamento
+## Estado
 
-O fork Chromium deverá preservar todos os avisos, licenças e créditos das dependências upstream. A licença final deste produto deve ser definida antes da distribuição de binários.
+A branch `browser-control-agent` contém o desenho inicial do novo produto e não altera a branch `main`. A implementação será feita por componentes independentes para não afetar os agentes Windows existentes nem os scripts legados.
+
+## Documentação
+
+- [Arquitetura do agente](docs/browser-control-agent.md)
+- [Modelo de telemetria](docs/browser-control-telemetry.md)
+- [Matriz de browsers](docs/browser-support-matrix.md)
+- [Modelo de política](config/browser-control-policy.schema.json)
+- [Política de segurança](SECURITY.md)
