@@ -10,7 +10,7 @@ O workflow de preparação compila os componentes iWebIT e gera um manifesto, ma
 
 ## Ordem da release
 
-1. escolher uma revisão Chromium upstream;
+1. resolver automaticamente a tag Chromium oficial mais recente, ou fornecer um SHA fixo para uma release reproduzível;
 2. obter o checkout com scripts/bootstrap-chromium.ps1;
 3. aplicar e testar os patches iWebIT;
 4. compilar o Chromium para Windows x64;
@@ -30,3 +30,6 @@ O release endpoint continua a ser exclusivamente:
 https://agent.iwebit.app/browser/v1/update
 
 O portal cloud apenas administra a release e disponibiliza a operação de gestão.
+
+
+O workflow usa scripts/resolve-latest-chromium.ps1 quando o input chromium_ref é latest. O script consulta as tags oficiais do repositório Chromium, escolhe a maior versão publicada, guarda o SHA escolhido no manifesto e usa esse SHA durante todo o build.
