@@ -216,7 +216,7 @@ public static class Program
                 GetDnsHostName(),
                 "Windows",
                 Environment.OSVersion.VersionString,
-                "0.1.1",
+                "0.1.2",
                 architecture,
                 CreateInstallationId(architecture));
 
