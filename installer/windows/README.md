@@ -1,34 +1,36 @@
-# Windows installer flow
+# Instalador Windows do iWebIT Web Control
 
-O instalador final será um MSI empresarial. Antes de instalar os binários funcionais, o bootstrapper deve:
+O produto é um agente Windows para gerir browsers existentes. Não instala nem substitui um browser Chromium próprio.
 
-1. validar o IDSync no `agent.iwebit.app`;
-2. obter a empresa e o dispositivo;
-3. guardar o estado de enrollment protegido pelo Windows DPAPI;
-4. só depois permitir que o MSI continue.
+## Fluxo obrigatório
 
-## Regra
+1. O utilizador executa o bootstrapper Web Control.
+2. O bootstrapper pede o IDSync ou lê `IWEBIT_IDSYNC` em modo unattended.
+3. O bootstrapper valida o IDSync exclusivamente em `https://agent.iwebit.app`.
+4. O enrollment é guardado com Windows DPAPI e é criado o marcador local de enrollment.
+5. Só depois o MSI pode ser instalado.
+6. O MSI instala o runtime como serviço Windows.
 
-Se o enrollment ou o armazenamento protegido falhar, o MSI não pode continuar.
+Sem IDSync válido, o MSI é recusado pela condição de instalação.
 
-Em instalação interactiva, execute:
+## Instalação interactiva
 
 ```powershell
 .\iWebIT.SecureBrowser.WindowsBootstrapper.exe enroll
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+msiexec.exe /i .\iWebIT.WebControl.msi
 ```
 
-O executável pede o IDSync sem o mostrar no ecrã nem o guardar na linha de comandos.
+O IDSync não fica na linha de comandos nem é guardado em texto simples.
 
-Em distribuição silenciosa, o IDSync pode ser fornecido apenas através da variável de ambiente do processo:
+## Instalação silenciosa
 
 ```powershell
 $env:IWEBIT_IDSYNC = "IDSYNC_DA_EMPRESA"
 .\iWebIT.SecureBrowser.WindowsBootstrapper.exe enroll --unattended
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-msiexec.exe /i .\iWebITSecureBrowser.msi /qn
+msiexec.exe /i .\iWebIT.WebControl.msi /qn
 Remove-Item Env:IWEBIT_IDSYNC
 ```
 
-O IDSync não é guardado. O resultado do enrollment é escrito no armazenamento protegido do Windows.
-
-A integração final com o MSI será feita através de um bootstrapper assinado ou de uma custom action controlada, mantendo o rollback caso qualquer passo falhe.
+O MSI e o bootstrapper de produção devem ser assinados digitalmente. Os artefactos não assinados do CI são apenas para validação técnica.
