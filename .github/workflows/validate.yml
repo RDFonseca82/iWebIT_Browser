@@ -71,6 +71,8 @@ jobs:
           test -f docs/agent-compatibility.md
           test -f docs/updates.md
           test -f docs/windows-runtime.md
+          test -f docs/chromium-integration.md
+          test -f src/chromium-integration/policy-cache.example.json
           test -f src/chromium-ui/policy-status.html
           test -f src/chromium-ui/policy-status.css
           test -f src/chromium-ui/policy-status.js
