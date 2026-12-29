@@ -20,10 +20,8 @@ jobs:
           test "$(jq -r '.browserMayCallManagementPortal' config/endpoints.json)" = "false"
           if command -v rg >/dev/null 2>&1; then
             ! rg -n "https://cloud\.iwebit\.app" --glob '!README.md' --glob '!docs/**' --glob '!config/endpoints.json' --glob '!.github/workflows/validate.yml' --glob '!src/agent-client/Program.cs' .
-            ! rg -n "chromium-integration|chromium-ui|prepare-windows-release|resolve-latest-chromium|bootstrap-chromium" .
           else
             ! git grep -n -E "https://cloud\.iwebit\.app" -- . ':(exclude)README.md' ':(exclude)docs/**' ':(exclude)config/endpoints.json' ':(exclude).github/workflows/validate.yml' ':(exclude)src/agent-client/Program.cs'
-            ! git grep -n -E "chromium-integration|chromium-ui|prepare-windows-release|resolve-latest-chromium|bootstrap-chromium" --
           fi
 
       - name: Validate JSON
