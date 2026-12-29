@@ -10,7 +10,9 @@ public sealed record EnrollmentState(
     [property: JsonPropertyName("deviceId")] string DeviceId,
     [property: JsonPropertyName("syncToken")] string SyncToken,
     [property: JsonPropertyName("policyVersion")] int PolicyVersion,
-    [property: JsonPropertyName("enrolledAt")] DateTimeOffset EnrolledAt);
+    [property: JsonPropertyName("enrolledAt")] DateTimeOffset EnrolledAt,
+    [property: JsonPropertyName("installationId")] string? InstallationId = null,
+    [property: JsonPropertyName("browserVersion")] string? BrowserVersion = null);
 
 public sealed class EnrollmentStateStore
 {
@@ -34,6 +36,13 @@ public sealed class EnrollmentStateStore
     public void Save(EnrollmentState state)
     {
         ArgumentNullException.ThrowIfNull(state);
+
+        if (string.IsNullOrWhiteSpace(state.CompanyId) ||
+            string.IsNullOrWhiteSpace(state.DeviceId) ||
+            string.IsNullOrWhiteSpace(state.SyncToken))
+        {
+            throw new ArgumentException("O estado de enrollment não contém credenciais válidas.", nameof(state));
+        }
 
         var plaintext = JsonSerializer.SerializeToUtf8Bytes(state, JsonOptions);
         try
