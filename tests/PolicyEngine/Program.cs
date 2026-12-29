@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using iWebIT.SecureBrowser.AgentClient;
 
@@ -189,6 +191,48 @@ if (batch.Count != 1 || batch[0].Domain != "example.com")
 queue.Acknowledge(batch);
 if (queue.Count != 0)
     throw new InvalidOperationException("A fila de telemetria não confirmou o lote.");
+
+var updatePath = Path.Combine(
+    Path.GetTempPath(),
+    $"iwebit-update-{Guid.NewGuid():N}.bin");
+
+try
+{
+    var packageBytes = Encoding.UTF8.GetBytes("secure-browser-update");
+    File.WriteAllBytes(updatePath, packageBytes);
+
+    using var rsa = RSA.Create(2048);
+    var packageHash = Convert.ToHexString(
+        SHA256.HashData(packageBytes)).ToLowerInvariant();
+    var signature = Convert.ToBase64String(
+        rsa.SignData(
+            Encoding.UTF8.GetBytes(packageHash),
+            HashAlgorithmName.SHA256,
+            RSASignaturePadding.Pkcs1));
+
+    var verified = UpdateVerifier.VerifyFile(
+        updatePath,
+        packageHash,
+        signature,
+        rsa.ExportSubjectPublicKeyInfoPem());
+
+    if (!verified.IsValid)
+        throw new InvalidOperationException("O pacote de atualização assinado foi rejeitado.");
+
+    var tampered = UpdateVerifier.VerifyFile(
+        updatePath,
+        new string('0', 64),
+        signature,
+        rsa.ExportSubjectPublicKeyInfoPem());
+
+    if (tampered.IsValid || tampered.ErrorCode != "sha256_mismatch")
+        throw new InvalidOperationException("Um pacote alterado não foi rejeitado.");
+}
+finally
+{
+    if (File.Exists(updatePath))
+        File.Delete(updatePath);
+}
 
 Console.WriteLine("PolicyEngine tests passed.");
 
