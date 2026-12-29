@@ -150,9 +150,10 @@ O backend de `agent.iwebit.app` já contém uma primeira slice isolada em `brows
 
 Estado atual:
 
-- enrollment por IdSync existente e associação ao `Tbl_Device`;
+- enrollment por IdSync existente, associação ao `Tbl_Device` e registo dedicado em `Tbl_SecureBrowserEnrollment`;
 - token HMAC próprio do browser, validado em cada pedido;
 - leitura da política ativa da empresa a partir das tabelas dedicadas do Secure Browser;
+- a lista do portal mostra exclusivamente instalações presentes em `Tbl_SecureBrowserEnrollment`, não todos os agentes Windows;
 - persistência de telemetria por domínio, utilizador, dispositivo e decisão, com deduplicação por `eventId`;
 - endpoint de updates sem pacote até existir o repositório de binários assinados.
 
