@@ -41,6 +41,7 @@ public sealed class TelemetryPipeWorker : BackgroundService
             try
             {
                 await pipe.WaitForConnectionAsync(stoppingToken);
+                _logger.LogInformation("Ponte de telemetria local ligada.");
 
                 using var reader = new StreamReader(pipe);
                 while (!stoppingToken.IsCancellationRequested &&
@@ -50,6 +51,12 @@ public sealed class TelemetryPipeWorker : BackgroundService
                     if (TryParseEvent(line, out var browserEvent))
                     {
                         _queue.Enqueue(browserEvent);
+                        _logger.LogInformation(
+                            "Evento de navegação aceite na fila local. Browser={BrowserFamily}, User={UserName}, Decision={Decision}, QueueCount={QueueCount}.",
+                            browserEvent.BrowserFamily ?? "unknown",
+                            browserEvent.UserName ?? "unknown",
+                            browserEvent.Decision ?? "unknown",
+                            _queue.Count);
 
                         if (_queue.Count >= BatchSize)
                             await FlushAsync(stoppingToken);
@@ -136,6 +143,11 @@ public sealed class TelemetryPipeWorker : BackgroundService
 
         try
         {
+            _logger.LogInformation(
+                "Envio de telemetria iniciado: Events={EventCount}, DeviceId={DeviceId}.",
+                batch.Count,
+                state.DeviceId);
+
             await _agentClient.SendEventsAsync(
                 state.DeviceId,
                 state.SyncToken,
@@ -143,6 +155,9 @@ public sealed class TelemetryPipeWorker : BackgroundService
                 cancellationToken);
 
             _queue.Acknowledge(batch);
+            _logger.LogInformation(
+                "Envio de telemetria concluído e eventos confirmados: Events={EventCount}.",
+                batch.Count);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
