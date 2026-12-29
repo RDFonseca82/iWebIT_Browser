@@ -47,6 +47,7 @@ public sealed class RuntimeWorker : BackgroundService
     private async Task<TimeSpan> SynchronizeOnceAsync(
         CancellationToken cancellationToken)
     {
+        _logger.LogInformation("Início do ciclo de sincronização Web Control.");
         EnrollmentState? state;
 
         try
@@ -68,12 +69,22 @@ public sealed class RuntimeWorker : BackgroundService
             return FailureRetry;
         }
 
+        _logger.LogInformation(
+            "Enrollment carregado. DeviceId={DeviceId}, PolicyVersion={PolicyVersion}.",
+            state.DeviceId,
+            state.PolicyVersion);
+
         try
         {
             var response = await _agentClient.GetPolicyAsync(
                 state.DeviceId,
                 state.SyncToken,
                 cancellationToken);
+
+            _logger.LogInformation(
+                "Resposta de política recebida. PolicyVersion={PolicyVersion}, NextSyncSeconds={NextSyncSeconds}.",
+                response.PolicyVersion,
+                response.NextPolicySyncSeconds);
 
             var document = new BrowserPolicyDocument(
                 response.PolicyVersion,
@@ -94,7 +105,12 @@ public sealed class RuntimeWorker : BackgroundService
             }
 
             var discovery = _browserDiscovery.Discover();
+            _logger.LogInformation(
+                "Descoberta concluída: Browsers={BrowserCount}, Families={Families}.",
+                discovery.Browsers.Count,
+                string.Join(",", discovery.Browsers.Select(browser => browser.Family).Distinct()));
             await _policyApplier.ApplyAsync(response.Policy, discovery, cancellationToken);
+            _logger.LogInformation("Políticas nativas aplicadas aos browsers detetados.");
 
             var managedPolicy = BrowserPolicyMapper.ToManagedPolicy(
                 document,
@@ -136,6 +152,11 @@ public sealed class RuntimeWorker : BackgroundService
         CancellationToken cancellationToken)
     {
         var activeUsers = WindowsSessionUsers.GetActiveUserNames();
+        _logger.LogInformation(
+            "Preparação do inventário: Hostname={Hostname}, ActiveUsers={UserCount}.",
+            WindowsSessionUsers.DnsHostName,
+            activeUsers.Count);
+
         if (activeUsers.Count == 0)
         {
             _logger.LogInformation(
@@ -165,6 +186,12 @@ public sealed class RuntimeWorker : BackgroundService
                 browser.TelemetrySource,
                 Hostname: WindowsSessionUsers.DnsHostName)))
             .ToArray();
+
+        _logger.LogInformation(
+            "Inventário preparado: Events={EventCount}, Browsers={BrowserCount}, Users={UserCount}.",
+            events.Length,
+            discovery.Browsers.Count,
+            activeUsers.Count);
 
         if (events.Length > 0)
         {
