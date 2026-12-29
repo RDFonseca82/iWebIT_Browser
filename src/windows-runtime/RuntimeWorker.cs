@@ -1,0 +1,119 @@
+using iWebIT.SecureBrowser.AgentClient;
+using iWebIT.SecureBrowser.WindowsEnrollment;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace iWebIT.SecureBrowser.WindowsRuntime;
+
+public sealed class RuntimeWorker : BackgroundService
+{
+    private static readonly TimeSpan FailureRetry = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan DefaultSync = TimeSpan.FromMinutes(15);
+
+    private readonly AgentClient _agentClient;
+    private readonly EnrollmentStateStore _enrollmentStore;
+    private readonly PolicyCacheStore _cacheStore;
+    private readonly ILogger<RuntimeWorker> _logger;
+
+    public RuntimeWorker(
+        AgentClient agentClient,
+        EnrollmentStateStore enrollmentStore,
+        PolicyCacheStore cacheStore,
+        ILogger<RuntimeWorker> logger)
+    {
+        _agentClient = agentClient;
+        _enrollmentStore = enrollmentStore;
+        _cacheStore = cacheStore;
+        _logger = logger;
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            var nextDelay = await SynchronizeOnceAsync(stoppingToken);
+            await Task.Delay(nextDelay, stoppingToken);
+        }
+    }
+
+    private async Task<TimeSpan> SynchronizeOnceAsync(
+        CancellationToken cancellationToken)
+    {
+        EnrollmentState? state;
+
+        try
+        {
+            state = _enrollmentStore.Load();
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                exception,
+                "O estado de enrollment não pode ser lido. O runtime permanece bloqueado.");
+            return FailureRetry;
+        }
+
+        if (state is null)
+        {
+            _logger.LogError(
+                "Não existe enrollment válido. O runtime permanece bloqueado até o MSI concluir o enrollment.");
+            return FailureRetry;
+        }
+
+        try
+        {
+            var response = await _agentClient.GetPolicyAsync(
+                state.DeviceId,
+                state.SyncToken,
+                cancellationToken);
+
+            var document = new BrowserPolicyDocument(
+                response.PolicyVersion,
+                PolicyEngine.ParsePolicy(response.Policy),
+                response.IssuedAt,
+                response.ExpiresAt);
+
+            var validation = PolicyValidator.Validate(
+                document,
+                DateTimeOffset.UtcNow);
+
+            if (!validation.IsValid)
+            {
+                _logger.LogError(
+                    "A política recebida foi rejeitada: {Errors}",
+                    string.Join(" ", validation.Errors));
+                return FailureRetry;
+            }
+
+            var managedPolicy = ChromiumPolicyMapper.ToManagedPolicy(
+                document,
+                DateTimeOffset.UtcNow);
+
+            var snapshot = PolicyRuntime.BuildSnapshot(
+                document,
+                DateTimeOffset.UtcNow,
+                "Ligado ao serviço iWebIT",
+                response.NextPolicySyncSeconds);
+
+            _cacheStore.Save(response, managedPolicy, snapshot);
+
+            _logger.LogInformation(
+                "Política {PolicyVersion} sincronizada e guardada em cache.",
+                response.PolicyVersion);
+
+            return TimeSpan.FromSeconds(
+                Math.Clamp(response.NextPolicySyncSeconds, 60, 86400));
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(
+                exception,
+                "Não foi possível sincronizar a política. A cache local mantém-se ativa.");
+            return FailureRetry;
+        }
+    }
+}
