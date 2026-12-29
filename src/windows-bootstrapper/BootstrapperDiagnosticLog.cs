@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace iWebIT.SecureBrowser.WindowsBootstrapper;
+namespace iWebIT.WebControl.WindowsBootstrapper;
 
 internal static class BootstrapperDiagnosticLog
 {
