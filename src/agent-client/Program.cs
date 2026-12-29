@@ -209,6 +209,19 @@ public sealed class AgentClient
                 (int)response.StatusCode,
                 response.Content.Headers.ContentLength);
 
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
+                if (errorBody.Length > 2000)
+                    errorBody = errorBody[..2000];
+
+                _logger?.LogError(
+                    "Agent API devolveu erro HTTP {StatusCode} em {Path}. Corpo={Body}",
+                    (int)response.StatusCode,
+                    path,
+                    errorBody.Replace(Environment.NewLine, " "));
+            }
+
             return response;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
