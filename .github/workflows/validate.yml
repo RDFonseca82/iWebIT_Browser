@@ -58,4 +58,5 @@ jobs:
           test -f docs/agent-sync.md
           test -f docs/enrollment-state.md
           test -f docs/policy-engine.md
+          test -f docs/chromium-policies.md
           test -f docs/roadmap.md
