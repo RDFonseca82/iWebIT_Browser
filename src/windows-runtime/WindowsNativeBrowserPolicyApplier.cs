@@ -3,7 +3,7 @@ using Microsoft.Win32;
 using Microsoft.Extensions.Logging;
 using iWebIT.WebControl.BrowserDiscovery;
 
-namespace iWebIT.SecureBrowser.WindowsRuntime;
+namespace iWebIT.WebControl.WindowsRuntime;
 
 public sealed class WindowsNativeBrowserPolicyApplier
 {
