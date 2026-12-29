@@ -25,7 +25,7 @@ New-Item -ItemType Directory -Force -Path $chromiumStage,$firefoxStage,$OutputDi
 function Copy-VersionedExtension {
     param([string] $Source,[string] $Destination)
 
-    Copy-Item -LiteralPath (Join-Path $Source '*') -Destination $Destination -Recurse -Force
+    Copy-Item -Path (Join-Path $Source '*') -Destination $Destination -Recurse -Force
     $manifestPath = Join-Path $Destination 'manifest.json'
     $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
     $manifest.version = $Version
