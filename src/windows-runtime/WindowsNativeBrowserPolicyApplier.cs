@@ -17,7 +17,8 @@ public sealed class WindowsNativeBrowserPolicyApplier
         {
             ["adult"] = "https://raw.githubusercontent.com/StevenBlack/hosts/master/extensions/porn/sinfonietta/hosts",
             ["social"] = "https://raw.githubusercontent.com/StevenBlack/hosts/master/extensions/social/sinfonietta/hosts",
-            ["gambling"] = "https://raw.githubusercontent.com/StevenBlack/hosts/master/extensions/gambling/sinfonietta/hosts"
+            ["gambling"] = "https://raw.githubusercontent.com/StevenBlack/hosts/master/extensions/gambling/sinfonietta/hosts",
+            ["malware"] = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt"
         };
 
     private static readonly IReadOnlyDictionary<string, string> ChromiumPolicyPaths =
