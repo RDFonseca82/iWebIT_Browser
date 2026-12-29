@@ -89,6 +89,25 @@ var malformedValidation = PolicyValidator.Validate(malformed, now);
 if (malformedValidation.IsValid || malformedValidation.Errors.Count < 3)
     throw new InvalidOperationException("A política malformada não foi rejeitada.");
 
+var managed = ChromiumPolicyMapper.ToManagedPolicy(
+    policy with
+    {
+        IncognitoMode = "disabled",
+        GuestMode = "disabled",
+        DevTools = "disabled",
+        Downloads = "blocked"
+    });
+
+if (managed["URLBlocklist"]!.AsArray().Count != 4 ||
+    managed["URLAllowlist"]!.AsArray().Count != 2 ||
+    managed["IncognitoModeAvailability"]!.GetValue<int>() != 1 ||
+    managed["BrowserGuestModeEnabled"]!.GetValue<bool>() ||
+    managed["DeveloperToolsAvailability"]!.GetValue<int>() != 2 ||
+    managed["DownloadRestrictions"]!.GetValue<int>() != 3)
+{
+    throw new InvalidOperationException("O mapeamento de políticas Chromium está incorreto.");
+}
+
 Console.WriteLine("PolicyEngine tests passed.");
 
 static void AssertDecision(
