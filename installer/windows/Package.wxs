@@ -10,7 +10,6 @@
     <MajorUpgrade DowngradeErrorMessage="Já está instalada uma versão mais recente do iWebIT Web Control." />
     <MediaTemplate EmbedCab="yes" />
 
-    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
     <Property Id="IWEBITENROLLED">
       <RegistrySearch
           Id="IWebITWebControlEnrollment"
