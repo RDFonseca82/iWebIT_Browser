@@ -162,3 +162,19 @@ O esquema SQL é entregue separadamente no portal, em
 manualmente antes de ativar `BROWSER_API_V1=true`.
 
 A feature flag permanece desligada por defeito. Os endpoints legados do agente não fazem parte deste fluxo.
+
+## Atualizações Chromium
+
+`GET /browser/v1/update?channel=stable&version=1.0.0` devolve a release mais recente do canal quando a versão publicada é superior à instalada.
+
+O response inclui:
+
+- `releaseId`;
+- `channel`;
+- `version`;
+- `packageUrl`;
+- `sha256`;
+- `signature`;
+- `releasedAt`.
+
+O Agent API só aceita releases cujo `packageUrl` começa por `https://agent.iwebit.app/`. O cliente deve validar o hash, verificar a assinatura embutida no produto e só depois instalar o pacote com rollback.
