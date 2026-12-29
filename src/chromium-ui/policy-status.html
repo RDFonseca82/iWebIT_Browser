@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self';">
+  <title>iWebIT Secure Browser — Política</title>
+  <link rel="stylesheet" href="policy-status.css">
+  <script src="policy-status.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <p class="eyebrow">iWebIT Secure Browser</p>
+      <h1>Estado de segurança</h1>
+      <p class="muted">Informação local da política aplicada neste dispositivo.</p>
+    </header>
+
+    <section class="status-card" aria-labelledby="policy-heading">
+      <div class="status-indicator" data-status-indicator aria-hidden="true"></div>
+      <div>
+        <h2 id="policy-heading" data-policy-state>Estado a carregar</h2>
+        <p class="muted" data-policy-message>O browser está a ler o estado local.</p>
+      </div>
+    </section>
+
+    <dl class="facts">
+      <div><dt>Versão da política</dt><dd data-policy-version>—</dd></div>
+      <div><dt>Última sincronização</dt><dd data-last-sync>—</dd></div>
+      <div><dt>Próxima sincronização</dt><dd data-next-sync>—</dd></div>
+      <div><dt>Ligação ao serviço</dt><dd data-connection>—</dd></div>
+      <div><dt>Regras de bloqueio</dt><dd data-blocklist-count>—</dd></div>
+      <div><dt>Exceções permitidas</dt><dd data-allowlist-count>—</dd></div>
+      <div><dt>Extensões geridas</dt><dd data-extensions-managed>—</dd></div>
+    </dl>
+
+    <p class="notice">
+      Esta página não apresenta o IDSync, tokens ou outros segredos. A política continua a ser aplicada localmente quando o dispositivo está offline.
+    </p>
+  </main>
+</body>
+</html>
