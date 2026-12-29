@@ -14,10 +14,11 @@ public static class Program
 {
     private static readonly string[] EnrollmentUrls =
     [
+        "https://agent.iwebit.app/browser/index.php/browser/v1/enrollment",
         "https://agent.iwebit.app/browser/v1/enrollment",
         "https://agent.iwebit.app/api/browser/v1/enrollment"
     ];
-    private const string BrowserVersion = "0.1.6";
+    private const string BrowserVersion = "0.1.7";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     [STAThread]
