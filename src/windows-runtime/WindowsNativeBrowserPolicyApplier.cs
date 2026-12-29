@@ -212,7 +212,7 @@ public sealed class WindowsNativeBrowserPolicyApplier
 
         var stale = policy.GetValueNames()
             .Where(valueName => valueName.StartsWith(name, StringComparison.OrdinalIgnoreCase))
-            .Where(valueName => int.TryParse(valueName[name.Length..], out var index) && index >= normalized.Length)
+            .Where(valueName => int.TryParse(valueName[name.Length..], out var index) && index > normalized.Length)
             .ToArray();
 
         foreach (var staleName in stale)
