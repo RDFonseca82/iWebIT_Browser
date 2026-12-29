@@ -2,7 +2,7 @@
 
 ## Finalidade
 
-O agente controla browsers já instalados no Windows. Não substitui o Chrome, Edge ou outro browser e não distribui um Chromium próprio.
+O agente controla browsers já instalados no Windows. Não substitui o Chrome, Edge, Firefox ou outro browser e não distribui um browser próprio.
 
 A solução divide-se em quatro componentes:
 
@@ -10,6 +10,8 @@ A solução divide-se em quatro componentes:
 2. **Policy adapters** traduzem a política iWebIT para as políticas específicas de cada browser.
 3. **Managed extension** observa navegação, mede utilização e comunica com o agente por Native Messaging.
 4. **Sync and queue** recebe a configuração do `agent.iwebit.app`, guarda-a localmente e envia telemetria com reenvio seguro.
+
+O núcleo do agente deve ser independente do motor. Chromium e Gecko usam extensões WebExtensions, mas os namespaces de políticas, os identificadores e os mecanismos de instalação podem ser diferentes.
 
 ## Enrollment
 
@@ -37,10 +39,13 @@ Fontes, por ordem:
 - processos em execução;
 - diretórios de perfis.
 
+A deteção não deve assumir que um browser é Chromium. Deve identificar o motor e a família separadamente.
+
 Cada resultado deve incluir:
 
-- família: `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `opera` ou `unknown-chromium`;
-- canal: `stable`, `beta`, `dev`, `canary`;
+- motor: `chromium`, `gecko`, `webkit` ou `unknown`;
+- família: `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `opera`, `firefox`, `firefox-esr`, `waterfox`, `librewolf`, `tor`, ou `unknown`;
+- canal: `stable`, `beta`, `dev`, `canary`, `esr` ou `unknown`;
 - versão;
 - caminho do executável;
 - arquitetura;
@@ -50,6 +55,8 @@ Cada resultado deve incluir:
 - capacidade de aplicar políticas;
 - capacidade de recolher telemetria;
 - último estado de conformidade.
+
+A mesma instalação pode ter vários perfis. O portal deve mostrar o browser e os perfis como entidades relacionadas, sem misturar os dados de utilizadores diferentes.
 
 Um browser detetado mas sem extensão gerida deve aparecer no portal como **detetado / não gerido**, nunca como browser totalmente protegido.
 
@@ -69,20 +76,22 @@ IBrowserAdapter
 
 O adaptador não deve alterar definições fora do namespace de políticas iWebIT. Ao remover uma política, deve restaurar apenas o valor anteriormente gerido pelo iWebIT.
 
-Os adapters iniciais serão:
+Adapters previstos:
 
 - Chrome: `Software\\Policies\\Google\\Chrome`;
 - Edge: `Software\\Policies\\Microsoft\\Edge`;
 - Chromium: namespace configurável do pacote;
 - Brave: `Software\\Policies\\BraveSoftware\\Brave`;
 - Vivaldi: `Software\\Policies\\Vivaldi`;
-- Opera: namespace validado durante a deteção.
+- Opera: namespace validado durante a deteção;
+- Firefox e Firefox ESR: políticas Firefox Enterprise, normalmente em `policies.json` ou via gestão empresarial;
+- Waterfox, LibreWolf e Tor Browser: adapter específico somente depois de validar a política e o ciclo de atualização dessa distribuição.
 
 A política comum deve ser convertida para o formato nativo de cada browser. Quando uma capacidade não existir, o portal deve mostrar **não suportado** em vez de simular sucesso.
 
 ## Extensão gerida
 
-A extensão deve ser assinada, identificada por um ID fixo e instalada através do mecanismo empresarial suportado pelo browser.
+Sempre que o browser suportar WebExtensions, deve ser usada uma extensão iWebIT assinada e identificada por um ID fixo por motor ou distribuição.
 
 Responsabilidades:
 
@@ -93,6 +102,8 @@ Responsabilidades:
 - receber a decisão de bloqueio e a versão da política;
 - apresentar uma página de bloqueio iWebIT;
 - enviar estado de saúde e versão.
+
+Chrome, Edge, Opera, Brave e a maioria dos derivados Chromium usam APIs WebExtensions compatíveis em graus diferentes. Firefox também suporta WebExtensions, mas pode exigir um manifest, permissões e política de instalação próprios. A extensão deve declarar apenas as permissões realmente necessárias para cada browser.
 
 A extensão não deve guardar credenciais nem conteúdo de páginas. O Native Messaging host deve validar a origem da extensão e todos os payloads recebidos.
 
@@ -120,7 +131,7 @@ O portal fica fora deste fluxo.
 
 ## Limites de segurança
 
-A política nativa do browser deve ser o mecanismo principal de bloqueio. A extensão melhora a telemetria e a experiência, mas não consegue observar todas as páginas internas do browser nem tráfego de aplicações externas.
+A política nativa do browser deve ser o mecanismo principal de bloqueio quando estiver disponível. A extensão melhora a telemetria e a experiência, mas não consegue observar todas as páginas internas do browser, tráfego de aplicações externas ou browsers sem a extensão ativa.
 
 A interface deve diferenciar:
 
@@ -137,12 +148,13 @@ Não devemos apresentar um dispositivo como protegido quando apenas o executáve
 ## Ordem de implementação
 
 1. contratos e modelos de browser control;
-2. descoberta local;
+2. descoberta local de famílias Chromium e Gecko;
 3. adaptador Chrome;
 4. adaptador Edge;
-5. extensão e Native Messaging;
-6. política URLBlocklist/URLAllowlist;
-7. fila de telemetria;
-8. categorias e listas assinadas;
-9. adaptadores Brave, Chromium, Vivaldi e Opera;
-10. portal de gestão e relatórios.
+5. extensão Chromium e Native Messaging;
+6. extensão Firefox e Native Messaging;
+7. política URLBlocklist/URLAllowlist por adapter;
+8. fila de telemetria;
+9. categorias e listas assinadas;
+10. adaptadores Opera, Brave, Chromium, Vivaldi, Firefox ESR e derivados;
+11. portal de gestão e relatórios.
