@@ -54,6 +54,41 @@ var json = JsonSerializer.SerializeToElement(new
 var parsed = PolicyEngine.ParsePolicy(json);
 AssertDecision("https://example.org", parsed, NavigationDecision.Blocked);
 
+var now = DateTimeOffset.UtcNow;
+var document = new BrowserPolicyDocument(
+    PolicyVersion: 3,
+    Browser: new BrowserPolicy(
+        UrlBlocklist: new[] { "blocked.example" },
+        UrlAllowlist: Array.Empty<string>()),
+    IssuedAt: now.AddMinutes(-1),
+    ExpiresAt: now.AddHours(1));
+
+var valid = PolicyValidator.Validate(document, now);
+if (!valid.IsValid)
+    throw new InvalidOperationException("A política válida foi rejeitada.");
+
+var expired = document with { ExpiresAt = now.AddMinutes(-1) };
+var expiredResult = PolicyEngine.Evaluate(
+    "https://safe.example/",
+    expired,
+    now);
+
+if (expiredResult.Decision != NavigationDecision.Blocked)
+    throw new InvalidOperationException("Uma política expirada não bloqueou a navegação.");
+
+var malformed = document with
+{
+    PolicyVersion = 0,
+    Browser = new BrowserPolicy(
+        UrlBlocklist: new[] { "" },
+        UrlAllowlist: Array.Empty<string>(),
+        IncognitoMode: "unknown")
+};
+
+var malformedValidation = PolicyValidator.Validate(malformed, now);
+if (malformedValidation.IsValid || malformedValidation.Errors.Count < 3)
+    throw new InvalidOperationException("A política malformada não foi rejeitada.");
+
 Console.WriteLine("PolicyEngine tests passed.");
 
 static void AssertDecision(
