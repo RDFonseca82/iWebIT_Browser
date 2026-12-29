@@ -39,6 +39,10 @@ jobs:
         shell: bash
         run: dotnet build src/windows-enrollment/IWebIT.SecureBrowser.WindowsEnrollment.csproj --configuration Release
 
+      - name: Compile Windows bootstrapper
+        shell: bash
+        run: dotnet build src/windows-bootstrapper/IWebIT.SecureBrowser.WindowsBootstrapper.csproj --configuration Release
+
       - name: Run local policy tests
         shell: bash
         run: dotnet run --project tests/PolicyEngine/PolicyEngine.Tests.csproj --configuration Release
