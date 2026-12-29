@@ -112,5 +112,6 @@ A branch `browser-control-agent` contém o desenho inicial do novo produto e nã
 - [Arquitetura do agente](docs/browser-control-agent.md)
 - [Matriz de browsers](docs/browser-support-matrix.md)
 - [Modelo de telemetria](docs/browser-control-telemetry.md)
+- [Contrato com agent.iwebit.app](docs/web-control-agent-integration.md)
 - [Modelo de política](config/browser-control-policy.schema.json)
 - [Política de segurança](SECURITY.md)
