@@ -144,7 +144,10 @@ public sealed class RuntimeWorker : BackgroundService
             browser.Channel,
             browser.ExecutablePath,
             browser.CanApplyPolicies,
-            browser.CanCollectTelemetry)).ToArray();
+            browser.CanCollectTelemetry,
+            browser.ManagementMode,
+            browser.PolicyAdapter,
+            browser.TelemetrySource)).ToArray();
 
         if (events.Length > 0)
         {
