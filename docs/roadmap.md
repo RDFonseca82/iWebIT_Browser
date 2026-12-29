@@ -1,6 +1,6 @@
 # Roadmap
 
-## Fase 0 — fundação
+## Fase 0 — fundação concluída
 
 - repositório e documentação;
 - contrato Agent API;
@@ -8,14 +8,14 @@
 - modelo de políticas;
 - pipeline de validação.
 
-## Fase 1 — enrollment Windows
+## Fase 1 — enrollment Windows em implementação
 
-- bootstrapper/MSI;
-- interface para introdução do IDSync;
+- bootstrapper com pedido protegido do IDSync;
 - validação real através de `agent.iwebit.app`;
 - associação ao modelo de dispositivos iWebIT;
-- armazenamento protegido da configuração;
-- falha segura sem instalação funcional.
+- armazenamento protegido por Windows DPAPI;
+- identificador de instalação estável por máquina;
+- MSI empresarial com rollback e assinatura: próximo entregável.
 
 ## Fase 2 — Chromium empresarial
 
@@ -27,14 +27,15 @@
 - página interna de estado da política;
 - testes automatizados de bloqueio.
 
-## Fase 3 — sincronização
+## Fase 3 — sincronização em implementação
 
 - política assinada e cache local;
 - telemetria por lotes;
 - fila offline;
 - controlo de versão;
 - relatórios de saúde;
-- integração com o serviço de updates.
+- verificação criptográfica de atualizações;
+- serviço Windows updater com rollback: próximo entregável.
 
 ## Fase 4 — distribuição empresarial
 
