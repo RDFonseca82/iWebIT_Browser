@@ -35,6 +35,35 @@ function nowIso() {
   return new Date().toISOString();
 }
 
+async function captureOpenTabs() {
+  try {
+    const tabs = await chrome.tabs.query({});
+    const activeTab = tabs.find((tab) => tab.active && Number.isInteger(tab.windowId));
+    if (activeTab) focusedWindowId = activeTab.windowId;
+
+    for (const tab of tabs) {
+      if (!Number.isInteger(tab.id) || !Number.isInteger(tab.windowId) || !tab.url) continue;
+
+      const domain = domainFromUrl(tab.url);
+      if (!domain) continue;
+
+      beginActiveTab(tab.id, tab.windowId, tab.url);
+      sendEvent({
+        eventId: crypto.randomUUID(),
+        type: "navigation_committed",
+        occurredAt: nowIso(),
+        domain,
+        decision: "unknown",
+        browserVersion: "unknown",
+        extensionVersion: chrome.runtime.getManifest().version,
+        reason: "extension_started"
+      });
+    }
+  } catch {
+    // The browser may still be restoring its sessions during startup.
+  }
+}
+
 function beginActiveTab(tabId, windowId, url) {
   const domain = domainFromUrl(url);
   if (!domain) return;
@@ -126,3 +155,5 @@ sendEvent({
   browserVersion: "unknown",
   extensionVersion: chrome.runtime.getManifest().version
 });
+
+captureOpenTabs();
