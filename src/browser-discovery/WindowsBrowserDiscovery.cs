@@ -115,12 +115,28 @@ public sealed class WindowsBrowserDiscovery
 
     private static IEnumerable<string> DiscoverKnownPaths()
     {
-        var roots = new[]
+        var roots = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
             Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
         };
+
+        // The runtime is a machine service. Scan every local profile so a browser
+        // installed by one user is still reported when another user signs in.
+        var usersRoot = Path.Combine(
+            Environment.GetEnvironmentVariable("SystemDrive") ?? "C:",
+            "Users");
+
+        if (Directory.Exists(usersRoot))
+        {
+            foreach (var profile in Directory.EnumerateDirectories(usersRoot))
+            {
+                roots.Add(Path.Combine(profile, "AppData", "Local"));
+                roots.Add(Path.Combine(profile, "AppData", "Roaming"));
+                roots.Add(profile);
+            }
+        }
 
         foreach (var root in roots.Where(static root => !string.IsNullOrWhiteSpace(root)))
         {
