@@ -18,7 +18,7 @@ public static class Program
         "https://agent.iwebit.app/browser/v1/enrollment",
         "https://agent.iwebit.app/api/browser/v1/enrollment"
     ];
-    private const string BrowserVersion = "0.1.12";
+    private const string BrowserVersion = "0.1.13";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     [STAThread]
