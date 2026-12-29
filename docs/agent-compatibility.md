@@ -1,20 +1,18 @@
-# Compatibilidade com o agente existente
+# Compatibilidade com sistemas existentes
 
-Foi feita uma revisão do repositório [iWebITAgent_Linux](https://github.com/RDFonseca82/iWebITAgent_Linux) antes de definir a integração do browser.
+Foi feita uma revisão do repositório iWebITAgent_Linux apenas para garantir que o novo serviço não interfere com o agente já instalado.
 
-## Factos confirmados
+## Separação obrigatória
 
-- o agente existente usa o IdSync já atribuído à empresa;
-- o agente usa `https://agent.iwebit.app/scripts/script_linux.php` para o sync normal;
-- ações e atualizações legadas usam `https://agent.iwebit.app/scripts/script_api.php`;
-- o payload legado inclui `IdSync`, `uniqueid`, `Hostname`, `AgentVersion` e dados do dispositivo;
-- o repositório do agente revisto não contém as rotas `/browser/v1/*`.
+- o browser usa exclusivamente a nova API `/browser/v1/*` em `https://agent.iwebit.app`;
+- `script_linux.php` e `script_api.php` pertencem ao fluxo legado do agente Linux e não são dependências do browser;
+- o projeto do browser não chama, altera ou reutiliza esses scripts;
+- o portal `cloud.iwebit.app` também não é usado pelo browser;
+- o IdSync usado pelo browser é o IdSync existente da empresa.
 
-## Decisão de integração
+## Novo serviço
 
-O contrato `/browser/v1/*` do browser continua a ser uma API específica para o browser e está marcado como proposta. Não será implementado um desvio que envie políticas ou telemetria do browser para o executor genérico de scripts.
-
-As rotas do browser devem ser adicionadas no serviço real de `agent.iwebit.app`, reutilizando a validação de IdSync e o modelo existente de empresas/dispositivos. O portal `cloud.iwebit.app` permanece fora do caminho de comunicação do browser.
+As rotas `/browser/v1/*` devem ser implementadas no serviço próprio do browser dentro de `agent.iwebit.app`, reutilizando apenas a validação e o modelo de empresas/dispositivos já existentes. Essa implementação deve ser aditiva e não pode modificar o comportamento do agente legado.
 
 ## Critérios antes de produção
 
