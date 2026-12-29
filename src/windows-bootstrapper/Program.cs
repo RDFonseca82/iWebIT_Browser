@@ -24,8 +24,12 @@ public static class Program
     [STAThread]
     public static async Task<int> Main(string[] args)
     {
+        BootstrapperDiagnosticLog.Information(
+            $"Bootstrapper iniciado. User={Environment.UserName}, Interactive={Environment.UserInteractive}.");
+
         if (!args.Contains("enroll", StringComparer.OrdinalIgnoreCase))
         {
+            BootstrapperDiagnosticLog.Error("O instalador foi iniciado sem o parâmetro enroll.");
             ShowError("O instalador foi iniciado com parâmetros inválidos.");
             return 2;
         }
@@ -33,10 +37,13 @@ public static class Program
         var idSync = ReadIdSync(args);
         if (string.IsNullOrWhiteSpace(idSync))
         {
+            BootstrapperDiagnosticLog.Error("O IDSync não foi fornecido.");
             if (!IsSilentWindowsInstaller(args))
                 ShowError("O IDSync é obrigatório para instalar o iWebIT Web Control.");
             return IsSilentWindowsInstaller(args) ? 1602 : 20;
         }
+
+        BootstrapperDiagnosticLog.Information("IDSync recebido; início da validação no Agent API.");
 
         try
         {
@@ -53,6 +60,7 @@ public static class Program
 
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
             using var response = await PostEnrollmentAsync(http, request);
+            BootstrapperDiagnosticLog.Information($"Resposta de enrollment recebida: HTTP {(int)response.StatusCode}.");
 
             var enrollment = await ReadEnrollmentAsync(response);
             var state = new EnrollmentState(
@@ -64,16 +72,20 @@ public static class Program
 
             new EnrollmentStateStore().Save(state);
             WriteEnrollmentMarker();
+            BootstrapperDiagnosticLog.Information(
+                $"Enrollment concluído. CompanyId={enrollment.CompanyId}, DeviceId={enrollment.DeviceId}.");
 
             return 0;
         }
         catch (EnrollmentException exception)
         {
+            BootstrapperDiagnosticLog.Error("Enrollment recusado ou inválido.", exception);
             ShowError(exception.Message);
             return 20;
         }
         catch (Exception exception)
         {
+            BootstrapperDiagnosticLog.Error("Falha inesperada durante o enrollment.", exception);
             ShowError($"Não foi possível concluir o enrollment Web Control.\n\n{exception.Message}");
             return 20;
         }
@@ -192,6 +204,8 @@ public static class Program
                 "application/json");
 
             var response = await http.PostAsync(endpoint, content);
+            BootstrapperDiagnosticLog.Information(
+                $"Endpoint de enrollment {endpoint} respondeu HTTP {(int)response.StatusCode}.");
             lastResponse?.Dispose();
 
             if (response.StatusCode != HttpStatusCode.NotFound)
@@ -282,6 +296,7 @@ public static class Program
 
     private static void WriteEnrollmentMarker()
     {
+        BootstrapperDiagnosticLog.Information("A gravar marcador de enrollment em HKLM.");
         using var key = Registry.LocalMachine.CreateSubKey(
             @"SOFTWARE\iWebIT\Web Control",
             writable: true)
@@ -289,6 +304,7 @@ public static class Program
 
         key.SetValue("Enrolled", 1, RegistryValueKind.DWord);
         key.SetValue("EnrolledAtUtc", DateTimeOffset.UtcNow.ToString("O"), RegistryValueKind.String);
+        BootstrapperDiagnosticLog.Information("Marcador de enrollment gravado em HKLM.");
     }
 
     private static string GetDnsHostName()
