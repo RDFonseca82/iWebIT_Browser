@@ -32,6 +32,17 @@ Cada evento deve ter um `eventId` idempotente e incluir:
 - `activeSeconds` quando a aba terminou de estar ativa;
 - `download` quando aplicável.
 
+## Estado de gestão do browser
+
+O evento `browser_detected` também inclui:
+
+- `managementMode`: `native-policy-candidate`, `extension-required`, `detected-only` ou `telemetry-disabled`;
+- `policyAdapter`: adaptador previsto, por exemplo `chromium-policy`, `chromium-extension` ou `gecko-extension`;
+- `telemetrySource`: origem efetiva da telemetria, normalmente `web-extension`;
+- `canApplyPolicies` e `canCollectTelemetry`: capacidades conhecidas, não uma confirmação de que a política já foi aplicada.
+
+O portal deve distinguir “detetado” de “gerido”. Um browser só deve aparecer como protegido depois de o adaptador/extension confirmar a aplicação da política e o estado de telemetria.
+
 ## Tipos de evento
 
 - `browser_detected`;
