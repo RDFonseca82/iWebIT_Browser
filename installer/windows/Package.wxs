@@ -16,13 +16,12 @@
           Root="HKLM"
           Key="SOFTWARE\iWebIT\Web Control"
           Name="Enrolled"
-          Type="raw"
-          Win64="yes" />
+          Type="raw" />
     </Property>
 
-    <Launch Condition="IWEBITENROLLED = &quot;1&quot;">
-      Execute primeiro o bootstrapper do Web Control e valide um IDSync válido da empresa.
-    </Launch>
+    <Launch
+        Condition="IWEBITENROLLED = &quot;1&quot;"
+        Message="Execute primeiro o bootstrapper do Web Control e valide um IDSync válido da empresa." />
 
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="iWebIT">
