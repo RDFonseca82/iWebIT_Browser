@@ -86,7 +86,7 @@ public sealed class RuntimeWorker : BackgroundService
                 return FailureRetry;
             }
 
-            var managedPolicy = ChromiumPolicyMapper.ToManagedPolicy(
+            var managedPolicy = BrowserPolicyMapper.ToManagedPolicy(
                 document,
                 DateTimeOffset.UtcNow);
 
