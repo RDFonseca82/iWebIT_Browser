@@ -76,6 +76,11 @@ jobs:
           test -f docs/roadmap.md
           test -f config/browser-control-policy.schema.json
           test -f docs/browser-support-matrix.md
+          test -f docs/web-control-extension.md
+          test -f src/web-extension/chromium/manifest.json
+          test -f src/web-extension/chromium/background.js
+          test -f src/web-extension/firefox/manifest.json
+          test -f src/web-extension/firefox/background.js
           if command -v rg >/dev/null 2>&1; then
             ! rg -n "script_linux\.php|script_api\.php" src installer tests
           else
