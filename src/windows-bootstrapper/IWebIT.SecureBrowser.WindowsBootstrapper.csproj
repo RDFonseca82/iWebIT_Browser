@@ -9,8 +9,4 @@
     <RootNamespace>iWebIT.SecureBrowser.WindowsBootstrapper</RootNamespace>
   </PropertyGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\agent-client\IWebIT.SecureBrowser.AgentClient.csproj" />
-  </ItemGroup>
-
 </Project>
