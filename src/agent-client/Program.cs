@@ -13,7 +13,7 @@ public static class AgentEndpoints
 {
     public const string SyncBaseUrl = "https://agent.iwebit.app";
     public const string ManagementPortalUrl = "https://cloud.iwebit.app";
-    public const string ApiPrefix = "/browser/v1";
+    public const string ApiPrefix = "/browser/index.php/browser/v1";
 }
 
 public sealed class AgentClient
