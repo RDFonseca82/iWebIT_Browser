@@ -1,6 +1,7 @@
 using Microsoft.Win32;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Security;
 
 namespace iWebIT.WebControl.BrowserDiscovery;
 
@@ -68,6 +69,8 @@ public sealed class WindowsBrowserDiscovery
                         if (uninstall is null)
                             continue;
 
+                        var discovered = new List<string>();
+
                         foreach (var name in uninstall.GetSubKeyNames())
                         {
                             using var app = uninstall.OpenSubKey(name);
@@ -85,8 +88,11 @@ public sealed class WindowsBrowserDiscovery
                                 executable = FindKnownExecutable(installLocation);
 
                             if (!string.IsNullOrWhiteSpace(executable))
-                                yield return executable;
+                                discovered.Add(executable);
                         }
+
+                        foreach (var executable in discovered)
+                            yield return executable;
                     }
                 }
                 catch (SecurityException)
