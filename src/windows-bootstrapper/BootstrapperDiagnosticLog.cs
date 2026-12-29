@@ -6,7 +6,7 @@ internal static class BootstrapperDiagnosticLog
 {
     private static readonly object Gate = new();
     private static readonly string DirectoryPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
         "iWebIT",
         "Web Control",
         "Logs");
