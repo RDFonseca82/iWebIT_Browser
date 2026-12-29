@@ -192,6 +192,15 @@ queue.Acknowledge(batch);
 if (queue.Count != 0)
     throw new InvalidOperationException("A fila de telemetria não confirmou o lote.");
 
+if (!UpdateVerifier.IsAllowedPackageUrl(
+        "https://agent.iwebit.app/browser/releases/browser.msi") ||
+    UpdateVerifier.IsAllowedPackageUrl("https://cloud.iwebit.app/browser/releases/browser.msi") ||
+    UpdateVerifier.IsAllowedPackageUrl("http://agent.iwebit.app/browser/releases/browser.msi") ||
+    UpdateVerifier.IsAllowedPackageUrl("https://agent.iwebit.app.evil.example/browser.msi"))
+{
+    throw new InvalidOperationException("A validação do URL de update permitiu uma origem insegura.");
+}
+
 var updatePath = Path.Combine(
     Path.GetTempPath(),
     $"iwebit-update-{Guid.NewGuid():N}.bin");
