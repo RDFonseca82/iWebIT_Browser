@@ -284,7 +284,8 @@ public sealed record BrowserEvent(
     [property: JsonPropertyName("domain")] string? Domain,
     [property: JsonPropertyName("decision")] string? Decision,
     [property: JsonPropertyName("policyVersion")] int PolicyVersion,
-    [property: JsonPropertyName("browserVersion")] string BrowserVersion);
+    [property: JsonPropertyName("browserVersion")] string BrowserVersion,
+    [property: JsonPropertyName("userName")] string? UserName = null);
 
 public sealed record UpdateResponse(
     [property: JsonPropertyName("available")] bool Available,
