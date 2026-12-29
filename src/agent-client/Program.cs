@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using Microsoft.Extensions.Logging;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
@@ -19,10 +20,12 @@ public sealed class AgentClient
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly HttpClient _http;
+    private readonly ILogger<AgentClient>? _logger;
 
-    public AgentClient(HttpClient? http = null)
+    public AgentClient(HttpClient? http = null, ILogger<AgentClient>? logger = null)
     {
         _http = http ?? new HttpClient();
+        _logger = logger;
         _http.BaseAddress = new Uri(AgentEndpoints.SyncBaseUrl, UriKind.Absolute);
         _http.Timeout = TimeSpan.FromSeconds(30);
     }
@@ -34,13 +37,24 @@ public sealed class AgentClient
         if (string.IsNullOrWhiteSpace(request.IdSync))
             throw new EnrollmentException("IDSync obrigatório.");
 
+        _logger?.LogInformation(
+            "Enrollment iniciado. Hostname={Hostname}, Architecture={Architecture}, InstallationId={InstallationId}.",
+            request.Hostname,
+            request.Architecture,
+            request.InstallationId);
+
         using var response = await PostJsonAsync(
             $"{AgentEndpoints.ApiPrefix}/enrollment",
             request,
             cancellationToken);
 
         if (!response.IsSuccessStatusCode)
+        {
+            _logger?.LogWarning(
+                "Enrollment recusado pelo Agent API: HTTP {StatusCode}.",
+                (int)response.StatusCode);
             throw EnrollmentException.FromResponse(response);
+        }
 
         var result = await DeserializeRequiredAsync<EnrollmentResponse>(response, cancellationToken);
 
@@ -73,6 +87,10 @@ public sealed class AgentClient
         using var response = await SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
 
+        _logger?.LogInformation(
+            "Política recebida: HTTP {StatusCode}.",
+            (int)response.StatusCode);
+
         return await DeserializeRequiredAsync<PolicyResponse>(response, cancellationToken);
     }
 
@@ -97,6 +115,10 @@ public sealed class AgentClient
         request.Content = JsonContent(new { events });
 
         using var response = await SendAsync(request, cancellationToken);
+        _logger?.LogInformation(
+            "Eventos enviados: Count={Count}, HTTP {StatusCode}.",
+            events.Count,
+            (int)response.StatusCode);
         response.EnsureSuccessStatusCode();
     }
 
@@ -120,6 +142,12 @@ public sealed class AgentClient
         request.Headers.Add("X-iWebIT-Device-Id", deviceId);
 
         using var response = await SendAsync(request, cancellationToken);
+        _logger?.LogInformation(
+            "Verificação de atualização: Component={Component}, Channel={Channel}, CurrentVersion={CurrentVersion}, HTTP {StatusCode}.",
+            component,
+            channel,
+            currentVersion,
+            (int)response.StatusCode);
         response.EnsureSuccessStatusCode();
 
         return await DeserializeRequiredAsync<UpdateResponse>(response, cancellationToken);
@@ -149,7 +177,44 @@ public sealed class AgentClient
             throw new InvalidOperationException("O browser só pode comunicar com https://agent.iwebit.app.");
         }
 
-        return await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        try
+        {
+            _logger?.LogInformation(
+                "HTTP request iniciado: {Method} {Path}.",
+                request.Method.Method,
+                request.RequestUri?.AbsolutePath);
+
+            var response = await _http.SendAsync(
+                request,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
+
+            _logger?.LogInformation(
+                "HTTP response recebido: {Method} {Path}, HTTP {StatusCode}, ContentLength={ContentLength}.",
+                request.Method.Method,
+                request.RequestUri?.AbsolutePath,
+                (int)response.StatusCode,
+                response.Content.Headers.ContentLength);
+
+            return response;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            _logger?.LogWarning(
+                "HTTP request cancelado: {Method} {Path}.",
+                request.Method.Method,
+                request.RequestUri?.AbsolutePath);
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger?.LogError(
+                exception,
+                "Falha HTTP: {Method} {Path}.",
+                request.Method.Method,
+                request.RequestUri?.AbsolutePath);
+            throw;
+        }
     }
 
     private static StringContent JsonContent<T>(T payload) =>
