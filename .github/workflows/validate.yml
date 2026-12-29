@@ -30,7 +30,6 @@ jobs:
         shell: bash
         run: |
           jq empty config/endpoints.json
-          jq empty src/management/policy.schema.json
           jq empty config/browser-control-policy.schema.json
 
       - name: Build Agent API client
@@ -65,6 +64,7 @@ jobs:
           test -f README.md
           test -f SECURITY.md
           test -f docs/browser-control-agent.md
+          test -f docs/browser-control-telemetry.md
           test -f docs/idsync-enrollment.md
           test -f docs/agent-sync.md
           test -f docs/policy-engine.md
