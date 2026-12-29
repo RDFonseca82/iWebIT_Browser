@@ -152,8 +152,12 @@ Estado atual:
 
 - enrollment por IdSync existente e associação ao `Tbl_Device`;
 - token HMAC próprio do browser, validado em cada pedido;
-- política vazia válida enquanto o módulo de políticas ainda não estiver ligado ao portal;
-- validação de lotes de telemetria, sem persistência ainda;
+- leitura da política ativa da empresa a partir das tabelas dedicadas do Secure Browser;
+- persistência de telemetria por domínio, utilizador, dispositivo e decisão, com deduplicação por `eventId`;
 - endpoint de updates sem pacote até existir o repositório de binários assinados.
+
+O esquema SQL é entregue separadamente no portal, em
+`cloud/database/sql/20261229_secure_browser.sql`, e deve ser executado
+manualmente antes de ativar `BROWSER_API_V1=true`.
 
 A feature flag permanece desligada por defeito. Os endpoints legados do agente não fazem parte deste fluxo.
