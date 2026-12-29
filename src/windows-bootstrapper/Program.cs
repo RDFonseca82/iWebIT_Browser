@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Windows.Forms;
 using Microsoft.Win32;
 using iWebIT.SecureBrowser.WindowsEnrollment;
 
@@ -12,9 +13,10 @@ namespace iWebIT.SecureBrowser.WindowsBootstrapper;
 public static class Program
 {
     private const string EnrollmentUrl = "https://agent.iwebit.app/browser/v1/enrollment";
-    private const string BrowserVersion = "0.1.0";
+    private const string BrowserVersion = "0.1.1";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
+    [STAThread]
     public static async Task<int> Main(string[] args)
     {
         if (!args.Contains("enroll", StringComparer.OrdinalIgnoreCase))
@@ -83,34 +85,84 @@ public static class Program
         if (!string.IsNullOrWhiteSpace(explicitValue))
             return explicitValue;
 
-        if (args.Contains("--unattended", StringComparer.OrdinalIgnoreCase))
-            return Environment.GetEnvironmentVariable("IWEBIT_IDSYNC");
-
-        if (Console.IsInputRedirected)
-            return Console.ReadLine();
-
-        Console.Write("Introduza o IDSync da empresa iWebIT: ");
-        var characters = new StringBuilder();
-
-        while (true)
+        if (args.Contains("--unattended", StringComparer.OrdinalIgnoreCase) ||
+            IsSilentWindowsInstaller(args))
         {
-            var key = Console.ReadKey(intercept: true);
-            if (key.Key == ConsoleKey.Enter)
-                break;
-
-            if (key.Key == ConsoleKey.Backspace)
-            {
-                if (characters.Length > 0)
-                    characters.Length--;
-                continue;
-            }
-
-            if (!char.IsControl(key.KeyChar))
-                characters.Append(key.KeyChar);
+            return Environment.GetEnvironmentVariable("IWEBIT_IDSYNC");
         }
 
-        Console.WriteLine();
-        return characters.ToString();
+        if (!Environment.UserInteractive)
+            return null;
+
+        return PromptForIdSync();
+    }
+
+    private static bool IsSilentWindowsInstaller(string[] args)
+    {
+        var uiLevel = ReadOption(args, "--ui-level");
+        return int.TryParse(uiLevel, out var level) && level <= 2;
+    }
+
+    private static string? PromptForIdSync()
+    {
+        using var form = new Form
+        {
+            Text = "iWebIT Web Control",
+            Width = 430,
+            Height = 190,
+            StartPosition = FormStartPosition.CenterScreen,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false,
+            MinimizeBox = false,
+            ShowInTaskbar = true
+        };
+
+        var label = new Label
+        {
+            AutoSize = false,
+            Left = 20,
+            Top = 18,
+            Width = 370,
+            Height = 42,
+            Text = "Introduza o IDSync válido da empresa iWebIT para concluir a instalação."
+        };
+
+        var input = new TextBox
+        {
+            Left = 20,
+            Top = 68,
+            Width = 370
+        };
+
+        var ok = new Button
+        {
+            Text = "Validar e instalar",
+            DialogResult = DialogResult.OK,
+            Left = 190,
+            Top = 105,
+            Width = 120
+        };
+
+        var cancel = new Button
+        {
+            Text = "Cancelar",
+            DialogResult = DialogResult.Cancel,
+            Left = 315,
+            Top = 105,
+            Width = 75
+        };
+
+        form.Controls.Add(label);
+        form.Controls.Add(input);
+        form.Controls.Add(ok);
+        form.Controls.Add(cancel);
+        form.AcceptButton = ok;
+        form.CancelButton = cancel;
+        form.Shown += (_, _) => input.Focus();
+
+        return form.ShowDialog() == DialogResult.OK
+            ? input.Text.Trim()
+            : null;
     }
 
     private static async Task<EnrollmentResponse> ReadEnrollmentAsync(HttpResponseMessage response)

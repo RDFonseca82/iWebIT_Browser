@@ -19,9 +19,7 @@
           Type="raw" />
     </Property>
 
-    <Launch
-        Condition="IWEBITENROLLED = &quot;1&quot;"
-        Message="Execute primeiro o bootstrapper do Web Control e valide um IDSync válido da empresa." />
+    <Property Id="IDSYNC" Secure="yes" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="iWebIT">
@@ -63,5 +61,20 @@
           Source="$(var.BootstrapperPublishDir)\iWebIT.SecureBrowser.WindowsBootstrapper.exe"
           KeyPath="yes" />
     </Component>
+    <CustomAction
+        Id="EnrollWebControl"
+        FileKey="WebControlBootstrapperExe"
+        ExeCommand="enroll --idsync &quot;[IDSYNC]&quot; --ui-level [UILevel]"
+        Execute="deferred"
+        Impersonate="yes"
+        Return="check" />
+
+    <InstallExecuteSequence>
+      <Custom
+          Action="EnrollWebControl"
+          After="InstallServices"
+          Condition="NOT Installed AND IWEBITENROLLED &lt;&gt; &quot;1&quot;" />
+    </InstallExecuteSequence>
+
   </Package>
 </Wix>
