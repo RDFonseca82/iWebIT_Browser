@@ -94,7 +94,7 @@ public sealed class AgentClient
 
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", syncToken);
         request.Headers.Add("X-iWebIT-Device-Id", deviceId);
-        request.Content = JsonContent(events);
+        request.Content = JsonContent(new { events });
 
         using var response = await SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
