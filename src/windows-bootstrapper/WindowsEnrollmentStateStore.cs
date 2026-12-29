@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace iWebIT.SecureBrowser.WindowsEnrollment;
+namespace iWebIT.WebControl.WindowsEnrollment;
 
 public sealed record EnrollmentState(
     [property: JsonPropertyName("companyId")] string CompanyId,
