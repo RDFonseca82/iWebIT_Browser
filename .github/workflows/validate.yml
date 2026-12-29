@@ -60,6 +60,7 @@ jobs:
           test -f docs/policy-engine.md
           test -f docs/chromium-policies.md
           test -f docs/chromium-policy-status.md
+          test -f docs/agent-compatibility.md
           test -f src/chromium-ui/policy-status.html
           test -f src/chromium-ui/policy-status.css
           test -f src/chromium-ui/policy-status.js
