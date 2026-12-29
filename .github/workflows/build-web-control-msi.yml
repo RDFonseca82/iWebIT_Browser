@@ -9,6 +9,8 @@ on:
         default: "0.1.0"
         type: string
   push:
+    branches:
+      - main
     tags:
       - "web-control-v*"
 
