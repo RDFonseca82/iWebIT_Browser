@@ -23,7 +23,7 @@ try
         if (length == 0 || length > maxMessageBytes)
             break;
 
-        var payload = new byte[length];
+        var messageLength = checked((int)length);\n        var payload = new byte[messageLength];
         if (!await ReadExactlyAsync(input, payload))
             break;
 
