@@ -1,0 +1,7 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <OutputType>Package</OutputType>
+    <EnableDefaultItems>true</EnableDefaultItems>
+    <DefineConstants>ProductVersion=$(ProductVersion);RuntimePublishDir=$(RuntimePublishDir);BootstrapperPublishDir=$(BootstrapperPublishDir)</DefineConstants>
+  </PropertyGroup>
+</Project>
