@@ -1,0 +1,7 @@
+{
+  "syncBaseUrl": "https://agent.iwebit.app",
+  "managementPortalUrl": "https://cloud.iwebit.app",
+  "syncOwner": "agent",
+  "managementOwner": "cloud",
+  "browserMayCallManagementPortal": false
+}
