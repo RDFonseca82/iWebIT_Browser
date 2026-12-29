@@ -13,7 +13,7 @@ namespace iWebIT.SecureBrowser.WindowsBootstrapper;
 public static class Program
 {
     private const string EnrollmentUrl = "https://agent.iwebit.app/browser/v1/enrollment";
-    private const string BrowserVersion = "0.1.2";
+    private const string BrowserVersion = "0.1.3";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     [STAThread]
@@ -21,16 +21,16 @@ public static class Program
     {
         if (!args.Contains("enroll", StringComparer.OrdinalIgnoreCase))
         {
-            Console.Error.WriteLine(
-                "Uso: iWebIT Web Control Bootstrapper enroll [--idsync <IDSync>] [--unattended]");
+            ShowError("O instalador foi iniciado com parâmetros inválidos.");
             return 2;
         }
 
         var idSync = ReadIdSync(args);
         if (string.IsNullOrWhiteSpace(idSync))
         {
-            Console.Error.WriteLine("O IDSync é obrigatório. A instalação foi cancelada.");
-            return 20;
+            if (!IsSilentWindowsInstaller(args))
+                ShowError("O IDSync é obrigatório para instalar o iWebIT Web Control.");
+            return IsSilentWindowsInstaller(args) ? 1602 : 20;
         }
 
         try
@@ -39,7 +39,7 @@ public static class Program
             var installationId = CreateInstallationId(architecture);
             var request = new EnrollmentRequest(
                 idSync,
-                Environment.MachineName,
+                GetDnsHostName(),
                 "Windows",
                 Environment.OSVersion.VersionString,
                 BrowserVersion,
@@ -64,17 +64,16 @@ public static class Program
             new EnrollmentStateStore().Save(state);
             WriteEnrollmentMarker();
 
-            Console.WriteLine($"Enrollment validado para {enrollment.CompanyName ?? enrollment.CompanyId}.");
             return 0;
         }
         catch (EnrollmentException exception)
         {
-            Console.Error.WriteLine(exception.Message);
+            ShowError(exception.Message);
             return 20;
         }
-        catch
+        catch (Exception exception)
         {
-            Console.Error.WriteLine("Não foi possível concluir o enrollment Web Control através do Agent API.");
+            ShowError($"Não foi possível concluir o enrollment Web Control.\n\n{exception.Message}");
             return 20;
         }
     }
@@ -83,12 +82,12 @@ public static class Program
     {
         var explicitValue = ReadOption(args, "--idsync");
         if (!string.IsNullOrWhiteSpace(explicitValue))
-            return explicitValue;
+            return explicitValue.Trim();
 
         if (args.Contains("--unattended", StringComparer.OrdinalIgnoreCase) ||
             IsSilentWindowsInstaller(args))
         {
-            return Environment.GetEnvironmentVariable("IWEBIT_IDSYNC");
+            return Environment.GetEnvironmentVariable("IWEBIT_IDSYNC")?.Trim();
         }
 
         if (!Environment.UserInteractive)
@@ -107,55 +106,68 @@ public static class Program
     {
         using var form = new Form
         {
-            Text = "iWebIT Web Control",
-            Width = 430,
-            Height = 190,
+            Text = "iWebIT Web Control — Configuração",
+            Width = 520,
+            Height = 245,
             StartPosition = FormStartPosition.CenterScreen,
             FormBorderStyle = FormBorderStyle.FixedDialog,
             MaximizeBox = false,
             MinimizeBox = false,
-            ShowInTaskbar = true
+            ShowInTaskbar = true,
+            AutoScaleMode = AutoScaleMode.Font
+        };
+
+        var title = new Label
+        {
+            AutoSize = false,
+            Left = 24,
+            Top = 18,
+            Width = 450,
+            Height = 28,
+            Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold),
+            Text = "Associar este computador à empresa"
         };
 
         var label = new Label
         {
             AutoSize = false,
-            Left = 20,
-            Top = 18,
-            Width = 370,
-            Height = 42,
-            Text = "Introduza o IDSync válido da empresa iWebIT para concluir a instalação."
+            Left = 24,
+            Top = 54,
+            Width = 450,
+            Height = 38,
+            Text = "Introduza o IDSync da empresa iWebIT para validar e concluir a instalação."
         };
 
         var input = new TextBox
         {
-            Left = 20,
-            Top = 68,
-            Width = 370
-        };
-
-        var ok = new Button
-        {
-            Text = "Validar e instalar",
-            DialogResult = DialogResult.OK,
-            Left = 190,
-            Top = 105,
-            Width = 120
+            Left = 24,
+            Top = 101,
+            Width = 450,
+            Height = 27,
+            Font = new System.Drawing.Font("Segoe UI", 10F)
         };
 
         var cancel = new Button
         {
             Text = "Cancelar",
             DialogResult = DialogResult.Cancel,
-            Left = 315,
-            Top = 105,
-            Width = 75
+            Left = 294,
+            Top = 153,
+            Width = 85,
+            Height = 30
         };
 
-        form.Controls.Add(label);
-        form.Controls.Add(input);
-        form.Controls.Add(ok);
-        form.Controls.Add(cancel);
+        var ok = new Button
+        {
+            Text = "Validar e instalar",
+            DialogResult = DialogResult.OK,
+            Left = 384,
+            Top = 153,
+            Width = 120,
+            Height = 30
+        };
+
+        form.Controls.AddRange([title, label, input, cancel, ok]);
         form.AcceptButton = ok;
         form.CancelButton = cancel;
         form.Shown += (_, _) => input.Focus();
@@ -169,18 +181,26 @@ public static class Program
     {
         if (!response.IsSuccessStatusCode)
         {
+            var body = await response.Content.ReadAsStringAsync();
+            var code = ReadErrorCode(body);
             var message = response.StatusCode switch
             {
+                HttpStatusCode.BadRequest => "O pedido de enrollment é inválido.",
                 HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden =>
-                    "IDSync ou dispositivo não autorizado.",
+                    code == "invalid_idsync"
+                        ? "O IDSync não é válido ou a empresa está inativa."
+                        : "O IDSync ou este dispositivo não foi autorizado.",
                 HttpStatusCode.NotFound =>
-                    "A empresa ou serviço do browser não foi encontrado.",
+                    "O serviço de enrollment do Web Control não foi encontrado.",
+                HttpStatusCode.ServiceUnavailable =>
+                    "O Agent API está temporariamente indisponível.",
                 HttpStatusCode.TooManyRequests =>
-                    "Demasiadas tentativas de enrollment.",
+                    "Demasiadas tentativas de enrollment. Aguarde alguns minutos.",
                 _ => "O Agent API recusou o enrollment."
             };
 
-            throw new EnrollmentException($"{message} (HTTP {(int)response.StatusCode}).");
+            var suffix = string.IsNullOrWhiteSpace(code) ? string.Empty : $"\nCódigo: {code}";
+            throw new EnrollmentException($"{message}{suffix}\n\nHTTP {(int)response.StatusCode}.");
         }
 
         var result = await response.Content.ReadFromJsonAsync<EnrollmentResponse>(JsonOptions)
@@ -195,6 +215,34 @@ public static class Program
         }
 
         return result;
+    }
+
+    private static string? ReadErrorCode(string body)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            if (document.RootElement.TryGetProperty("error", out var error) &&
+                error.TryGetProperty("code", out var code))
+            {
+                return code.GetString();
+            }
+        }
+        catch (JsonException)
+        {
+            // A API pode responder com texto ou HTML em caso de falha de infraestrutura.
+        }
+
+        return null;
+    }
+
+    private static void ShowError(string message)
+    {
+        MessageBox.Show(
+            message,
+            "iWebIT Web Control",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Error);
     }
 
     private static string? ReadOption(string[] args, string name)
@@ -214,6 +262,19 @@ public static class Program
 
         key.SetValue("Enrolled", 1, RegistryValueKind.DWord);
         key.SetValue("EnrolledAtUtc", DateTimeOffset.UtcNow.ToString("O"), RegistryValueKind.String);
+    }
+
+    private static string GetDnsHostName()
+    {
+        try
+        {
+            return Dns.GetHostEntry(Environment.MachineName).HostName.TrimEnd('.');
+        }
+        catch
+        {
+            return Environment.GetEnvironmentVariable("COMPUTERNAME")
+                ?? Environment.MachineName;
+        }
     }
 
     private static string CreateInstallationId(string architecture)
