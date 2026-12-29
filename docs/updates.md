@@ -1,0 +1,31 @@
+# Atualizações seguras
+
+As atualizações do Secure Browser são negociadas exclusivamente com:
+
+`https://agent.iwebit.app/browser/v1/update`
+
+O browser não deve consultar `cloud.iwebit.app` para obter binários.
+
+## Contrato de atualização
+
+O Agent API devolve:
+
+- `available`;
+- `version`;
+- `packageUrl`;
+- `sha256`;
+- `signature`.
+
+Antes de substituir qualquer binário, o cliente deve:
+
+1. confirmar que o URL usa HTTPS e pertence a `agent.iwebit.app`;
+2. descarregar para uma área temporária;
+3. calcular o SHA-256 e comparar com `sha256`;
+4. verificar `signature` com a chave pública de confiança embutida no produto;
+5. substituir o pacote de forma atómica;
+6. iniciar o browser e confirmar o health-check;
+7. fazer rollback se o arranque falhar.
+
+A assinatura é RSA PKCS#1 v1.5 com SHA-256 sobre o texto hexadecimal do SHA-256 do pacote, em minúsculas. A chave privada nunca pode estar no repositório, no MSI ou no portal.
+
+`UpdateVerifier.VerifyFile` implementa os passos criptográficos 3 e 4. A integração com o serviço Windows updater e o rollback será concluída quando existir o payload Chromium assinado.
