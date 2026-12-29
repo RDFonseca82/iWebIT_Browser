@@ -1,5 +1,7 @@
 using AgentApiClient = iWebIT.SecureBrowser.AgentClient.AgentClient;
 using System.IO.Pipes;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Text.Json;
 using iWebIT.SecureBrowser.AgentClient;
 using iWebIT.SecureBrowser.WindowsEnrollment;
@@ -33,12 +35,7 @@ public sealed class TelemetryPipeWorker : BackgroundService
     {
         while (!stoppingToken.IsCancellationRequested)
         {
-            await using var pipe = new NamedPipeServerStream(
-                PipeName,
-                PipeDirection.In,
-                maxNumberOfServerInstances: 1,
-                PipeTransmissionMode.Byte,
-                PipeOptions.Asynchronous);
+            await using var pipe = CreatePipe();
 
             try
             {
@@ -77,6 +74,40 @@ public sealed class TelemetryPipeWorker : BackgroundService
                 _logger.LogError(exception, "Falha inesperada na ponte local de telemetria.");
             }
         }
+    }
+
+    private static NamedPipeServerStream CreatePipe()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return new NamedPipeServerStream(
+                PipeName,
+                PipeDirection.In,
+                maxNumberOfServerInstances: 1,
+                PipeTransmissionMode.Byte,
+                PipeOptions.Asynchronous);
+        }
+
+        var security = new PipeSecurity();
+        var authenticatedUsers = new SecurityIdentifier(
+            WellKnownSidType.AuthenticatedUserSid,
+            null);
+
+        security.AddAccessRule(
+            new PipeAccessRule(
+                authenticatedUsers,
+                PipeAccessRights.ReadWrite,
+                AccessControlType.Allow));
+
+        return NamedPipeServerStreamAcl.Create(
+            PipeName,
+            PipeDirection.In,
+            maxNumberOfServerInstances: 1,
+            PipeTransmissionMode.Byte,
+            PipeOptions.Asynchronous,
+            inBufferSize: 0,
+            outBufferSize: 0,
+            pipeSecurity: security);
     }
 
     private async Task FlushAsync(CancellationToken cancellationToken)
