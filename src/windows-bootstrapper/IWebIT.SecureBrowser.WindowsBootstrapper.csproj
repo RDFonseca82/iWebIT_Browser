@@ -11,7 +11,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\agent-client\IWebIT.SecureBrowser.AgentClient.csproj" />
-    <ProjectReference Include="..\windows-enrollment\IWebIT.SecureBrowser.WindowsEnrollment.csproj" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+    <Compile Include="..\windows-enrollment\EnrollmentStateStore.cs" Link="EnrollmentStateStore.cs" />
   </ItemGroup>
 
 </Project>
