@@ -17,19 +17,22 @@ public sealed class RuntimeWorker : BackgroundService
     private readonly PolicyCacheStore _cacheStore;
     private readonly ILogger<RuntimeWorker> _logger;
     private readonly WindowsBrowserDiscovery _browserDiscovery;
+    private readonly WindowsNativeBrowserPolicyApplier _policyApplier;
 
     public RuntimeWorker(
         AgentApiClient agentClient,
         EnrollmentStateStore enrollmentStore,
         PolicyCacheStore cacheStore,
         ILogger<RuntimeWorker> logger,
-        WindowsBrowserDiscovery browserDiscovery)
+        WindowsBrowserDiscovery browserDiscovery,
+        WindowsNativeBrowserPolicyApplier policyApplier)
     {
         _agentClient = agentClient;
         _enrollmentStore = enrollmentStore;
         _cacheStore = cacheStore;
         _logger = logger;
         _browserDiscovery = browserDiscovery;
+        _policyApplier = policyApplier;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -89,6 +92,9 @@ public sealed class RuntimeWorker : BackgroundService
                     string.Join(" ", validation.Errors));
                 return FailureRetry;
             }
+
+            var discovery = _browserDiscovery.Discover();
+            await _policyApplier.ApplyAsync(response.Policy, discovery, cancellationToken);
 
             var managedPolicy = BrowserPolicyMapper.ToManagedPolicy(
                 document,
