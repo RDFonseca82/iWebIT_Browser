@@ -11,16 +11,22 @@ O instalador final será um MSI empresarial. Antes de instalar os binários func
 
 Se o enrollment ou o armazenamento protegido falhar, o MSI não pode continuar.
 
+Em instalação interactiva, execute:
+
 ```powershell
-.\iWebIT.SecureBrowser.WindowsBootstrapper.exe enroll -idsync "IDSYNC_DA_EMPRESA"
+.\iWebIT.SecureBrowser.WindowsBootstrapper.exe enroll
 ```
 
-Em distribuição silenciosa:
+O executável pede o IDSync sem o mostrar no ecrã nem o guardar na linha de comandos.
+
+Em distribuição silenciosa, o IDSync pode ser fornecido apenas através da variável de ambiente do processo:
 
 ```powershell
-.\iWebIT.SecureBrowser.WindowsBootstrapper.exe enroll -idsync $env:IWEBIT_IDSYNC
+$env:IWEBIT_IDSYNC = "IDSYNC_DA_EMPRESA"
+.\iWebIT.SecureBrowser.WindowsBootstrapper.exe enroll --unattended
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 msiexec.exe /i .\iWebITSecureBrowser.msi /qn
+Remove-Item Env:IWEBIT_IDSYNC
 ```
 
 O IDSync não é guardado. O resultado do enrollment é escrito no armazenamento protegido do Windows.
