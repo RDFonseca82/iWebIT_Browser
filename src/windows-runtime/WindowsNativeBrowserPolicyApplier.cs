@@ -50,7 +50,15 @@ public sealed class WindowsNativeBrowserPolicyApplier
         foreach (var category in ReadStrings(rawPolicy, "blockedCategories"))
         {
             if (CategoryFeeds.TryGetValue(category, out var feedUrl))
-                blocked.UnionWith(await ReadCategoryFeedAsync(category, feedUrl, cancellationToken));
+            {
+                var feedRules = await ReadCategoryFeedAsync(category, feedUrl, cancellationToken);
+                if (feedRules is null)
+                {
+                    _logger.LogWarning("A lista da categoria {Category} não está disponível. Os bloqueios anteriores foram preservados.", category);
+                    return;
+                }
+                blocked.UnionWith(feedRules);
+            }
         }
 
         blocked.UnionWith(ReadCategoryDomains(rawPolicy, "customCategories"));
@@ -140,7 +148,7 @@ public sealed class WindowsNativeBrowserPolicyApplier
         return result;
     }
 
-    private static async Task<HashSet<string>> ReadCategoryFeedAsync(
+    private static async Task<HashSet<string>?> ReadCategoryFeedAsync(
         string category,
         string feedUrl,
         CancellationToken cancellationToken)
@@ -152,7 +160,7 @@ public sealed class WindowsNativeBrowserPolicyApplier
         }
         catch
         {
-            return [];
+            return null;
         }
     }
 
