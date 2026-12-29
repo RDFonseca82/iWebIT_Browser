@@ -20,7 +20,11 @@ public sealed class WindowsBrowserDiscovery
         @"Mozilla Firefox\firefox.exe",
         @"BraveSoftware\Brave-Browser\Application\brave.exe",
         @"Vivaldi\Application\vivaldi.exe",
+        @"Vivaldi\vivaldi.exe",
         @"Opera\launcher.exe",
+        @"Opera\opera.exe",
+        @"Opera Software\Opera Stable\launcher.exe",
+        @"Opera Software\Opera GX Stable\launcher.exe",
         @"Chromium\Application\chrome.exe",
         @"Waterfox\waterfox.exe",
         @"LibreWolf\librewolf.exe",
@@ -225,9 +229,9 @@ public sealed class WindowsBrowserDiscovery
             var value = path.ToLowerInvariant();
 
             if (value.Contains(@"\google\chrome\"))
-                return new("chrome", "chromium", DetectChannel(value), true, true, "native-policy-candidate", "chromium-policy", "web-extension");
+                return new("chrome", "chromium", DetectChannel(value), true, false, "native-policy-candidate", "chromium-policy", null);
             if (value.Contains(@"\microsoft\edge\"))
-                return new("edge", "chromium", DetectChannel(value), true, true, "native-policy-candidate", "chromium-policy", "web-extension");
+                return new("edge", "chromium", DetectChannel(value), true, false, "native-policy-candidate", "chromium-policy", null);
             if (value.Contains(@"\bravesoftware\brave-browser\"))
                 return new("brave", "chromium", "stable", true, true, "extension-required", "chromium-extension", "web-extension");
             if (value.Contains(@"\vivaldi\"))
