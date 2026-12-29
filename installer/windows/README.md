@@ -2,35 +2,32 @@
 
 O produto é um agente Windows para gerir browsers existentes. Não instala nem substitui um browser Chromium próprio.
 
-## Fluxo obrigatório
-
-1. O utilizador executa o bootstrapper Web Control.
-2. O bootstrapper pede o IDSync ou lê `IWEBIT_IDSYNC` em modo unattended.
-3. O bootstrapper valida o IDSync exclusivamente em `https://agent.iwebit.app`.
-4. O enrollment é guardado com Windows DPAPI e é criado o marcador local de enrollment.
-5. Só depois o MSI pode ser instalado.
-6. O MSI instala o runtime como serviço Windows.
-
-Sem IDSync válido, o MSI é recusado pela condição de instalação.
-
 ## Instalação interactiva
 
+Execute o MSI normalmente:
+
 ```powershell
-.\iWebIT.SecureBrowser.WindowsBootstrapper.exe enroll
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 msiexec.exe /i .\iWebIT.WebControl.msi
 ```
 
-O IDSync não fica na linha de comandos nem é guardado em texto simples.
+Durante a instalação é apresentado um diálogo para introduzir o IDSync da empresa. O MSI só termina com sucesso depois de o IDSync ser validado exclusivamente em `https://agent.iwebit.app`.
 
-## Instalação silenciosa
+## Instalação por linha de comandos
+
+Para instalação silenciosa, passe o IDSync como propriedade pública do MSI:
 
 ```powershell
-$env:IWEBIT_IDSYNC = "IDSYNC_DA_EMPRESA"
-.\iWebIT.SecureBrowser.WindowsBootstrapper.exe enroll --unattended
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-msiexec.exe /i .\iWebIT.WebControl.msi /qn
-Remove-Item Env:IWEBIT_IDSYNC
+msiexec.exe /i .\iWebIT.WebControl.msi IDSYNC=IDSYNC_DA_EMPRESA /qn /l*v web-control-install.log
 ```
+
+Sem `IDSYNC`, uma instalação `/qn` falha de forma controlada. O IDSync é utilizado apenas durante o enrollment e não é guardado em texto simples.
+
+O bootstrapper incluído também pode ser executado diretamente:
+
+```powershell
+.\iWebIT.SecureBrowser.WindowsBootstrapper.exe enroll --idsync IDSYNC_DA_EMPRESA
+```
+
+O MSI instala o runtime como serviço Windows por máquina. O serviço deteta browsers instalados em todos os perfis locais e associa os eventos ao DNS hostname, utilizador, browser e versão.
 
 O MSI e o bootstrapper de produção devem ser assinados digitalmente. Os artefactos não assinados do CI são apenas para validação técnica.
