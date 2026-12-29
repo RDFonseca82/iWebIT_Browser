@@ -100,7 +100,7 @@ public static class PolicyEngine
 
     private static bool GlobMatches(string pattern, string value)
     {
-        var regex = "^" + Regex.Escape(pattern).Replace("\*", ".*") + "$";
+        var regex = "^" + Regex.Escape(pattern).Replace("\\*", ".*") + "$";
         return Regex.IsMatch(value, regex, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     }
 }
