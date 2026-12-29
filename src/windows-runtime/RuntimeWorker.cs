@@ -1,4 +1,5 @@
 using iWebIT.WebControl.AgentClient;
+using System.Net;
 using AgentApiClient = iWebIT.WebControl.AgentClient.AgentClient;
 using iWebIT.WebControl.WindowsEnrollment;
 using iWebIT.WebControl.BrowserDiscovery;
@@ -101,7 +102,8 @@ public sealed class RuntimeWorker : BackgroundService
                 _logger.LogError(
                     "A política recebida foi rejeitada: {Errors}",
                     string.Join(" ", validation.Errors));
-                return FailureRetry;
+                await ReportInventoryBestEffortAsync(state, response.PolicyVersion, cancellationToken);
+                return DefaultSync;
             }
 
             var discovery = _browserDiscovery.Discover();
@@ -137,12 +139,41 @@ public sealed class RuntimeWorker : BackgroundService
         {
             throw;
         }
+        catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.NotFound)
+        {
+            _logger.LogInformation(
+                "Ainda não existem políticas Web Control configuradas. O runtime continua operacional e vai enviar o inventário.");
+            await ReportInventoryBestEffortAsync(state, state.PolicyVersion, cancellationToken);
+            return DefaultSync;
+        }
         catch (Exception exception)
         {
             _logger.LogWarning(
                 exception,
-                "Não foi possível sincronizar a política. A cache local mantém-se ativa.");
+                "Não foi possível sincronizar a política. A cache local mantém-se ativa; o inventário continua a ser tentado.");
+            await ReportInventoryBestEffortAsync(state, state.PolicyVersion, cancellationToken);
             return FailureRetry;
+        }
+    }
+
+    private async Task ReportInventoryBestEffortAsync(
+        EnrollmentState state,
+        int policyVersion,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await ReportBrowserInventoryAsync(state, policyVersion, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(
+                exception,
+                "Não foi possível enviar o inventário enquanto as políticas não estão disponíveis.");
         }
     }
     
