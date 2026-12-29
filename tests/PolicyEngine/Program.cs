@@ -91,7 +91,7 @@ var malformedValidation = PolicyValidator.Validate(malformed, now);
 if (malformedValidation.IsValid || malformedValidation.Errors.Count < 3)
     throw new InvalidOperationException("A política malformada não foi rejeitada.");
 
-var managed = ChromiumPolicyMapper.ToManagedPolicy(
+var managed = BrowserPolicyMapper.ToManagedPolicy(
     policy with
     {
         IncognitoMode = "disabled",
@@ -114,7 +114,7 @@ if (managed["URLBlocklist"]!.AsArray().Count != 4 ||
     managed["ExtensionInstallBlocklist"]!.AsArray().Count != 1 ||
     managed["ExtensionInstallForcelist"]!.AsArray().Count != 1)
 {
-    throw new InvalidOperationException("O mapeamento de políticas Chromium está incorreto.");
+    throw new InvalidOperationException("O mapeamento de políticas Web Control está incorreto.");
 }
 
 var activeSnapshot = PolicyRuntime.BuildSnapshot(
