@@ -1,0 +1,230 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace iWebIT.SecureBrowser.AgentClient;
+
+public static class AgentEndpoints
+{
+    public const string SyncBaseUrl = "https://agent.iwebit.app";
+    public const string ManagementPortalUrl = "https://cloud.iwebit.app";
+    public const string ApiPrefix = "/browser/v1";
+}
+
+public sealed class AgentClient
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private readonly HttpClient _http;
+
+    public AgentClient(HttpClient? http = null)
+    {
+        _http = http ?? new HttpClient();
+        _http.BaseAddress = new Uri(AgentEndpoints.SyncBaseUrl, UriKind.Absolute);
+        _http.Timeout = TimeSpan.FromSeconds(30);
+    }
+
+    public async Task<EnrollmentResponse> EnrollAsync(
+        EnrollmentRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.IdSync))
+            throw new EnrollmentException("IDSync obrigatório.");
+
+        using var response = await PostJsonAsync(
+            $"{AgentEndpoints.ApiPrefix}/enrollment",
+            request,
+            cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+            throw await EnrollmentException.FromResponseAsync(response);
+
+        var result = await DeserializeRequiredAsync<EnrollmentResponse>(response, cancellationToken);
+
+        if (!result.Enrolled ||
+            string.IsNullOrWhiteSpace(result.CompanyId) ||
+            string.IsNullOrWhiteSpace(result.DeviceId) ||
+            string.IsNullOrWhiteSpace(result.SyncToken))
+        {
+            throw new EnrollmentException("A resposta do Agent API não confirmou um enrollment válido.");
+        }
+
+        return result;
+    }
+
+    public async Task<PolicyResponse> GetPolicyAsync(
+        string deviceId,
+        string syncToken,
+        CancellationToken cancellationToken = default)
+    {
+        RequireCredential(deviceId, nameof(deviceId));
+        RequireCredential(syncToken, nameof(syncToken));
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"{AgentEndpoints.ApiPrefix}/policy");
+
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", syncToken);
+        request.Headers.Add("X-iWebIT-Device-Id", deviceId);
+
+        using var response = await SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        return await DeserializeRequiredAsync<PolicyResponse>(response, cancellationToken);
+    }
+
+    public async Task SendEventsAsync(
+        string deviceId,
+        string syncToken,
+        IReadOnlyCollection<BrowserEvent> events,
+        CancellationToken cancellationToken = default)
+    {
+        RequireCredential(deviceId, nameof(deviceId));
+        RequireCredential(syncToken, nameof(syncToken));
+
+        if (events.Count == 0)
+            return;
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"{AgentEndpoints.ApiPrefix}/events");
+
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", syncToken);
+        request.Headers.Add("X-iWebIT-Device-Id", deviceId);
+        request.Content = JsonContent(events);
+
+        using var response = await SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<UpdateResponse> GetUpdateAsync(
+        string deviceId,
+        string syncToken,
+        string channel,
+        string currentVersion,
+        CancellationToken cancellationToken = default)
+    {
+        RequireCredential(deviceId, nameof(deviceId));
+        RequireCredential(syncToken, nameof(syncToken));
+
+        var query = $"channel={Uri.EscapeDataString(channel)}&version={Uri.EscapeDataString(currentVersion)}";
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"{AgentEndpoints.ApiPrefix}/update?{query}");
+
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", syncToken);
+        request.Headers.Add("X-iWebIT-Device-Id", deviceId);
+
+        using var response = await SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        return await DeserializeRequiredAsync<UpdateResponse>(response, cancellationToken);
+    }
+
+    private async Task<HttpResponseMessage> PostJsonAsync<T>(
+        string path,
+        T payload,
+        CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, path)
+        {
+            Content = JsonContent(payload)
+        };
+
+        return await SendAsync(request, cancellationToken);
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken)
+    {
+        if (request.RequestUri is null ||
+            request.RequestUri.Scheme != Uri.UriSchemeHttps ||
+            !string.Equals(request.RequestUri.Host, "agent.iwebit.app", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("O browser só pode comunicar com https://agent.iwebit.app.");
+        }
+
+        return await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+    }
+
+    private static StringContent JsonContent<T>(T payload) =>
+        new(
+            JsonSerializer.Serialize(payload, JsonOptions),
+            Encoding.UTF8,
+            "application/json");
+
+    private static async Task<T> DeserializeRequiredAsync<T>(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        var result = await response.Content.ReadFromJsonAsync<T>(JsonOptions, cancellationToken);
+        return result ?? throw new InvalidDataException("Resposta vazia do Agent API.");
+    }
+
+    private static void RequireCredential(string value, string name)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            throw new InvalidOperationException($"{name} obrigatório.");
+    }
+}
+
+public sealed class EnrollmentException : Exception
+{
+    public EnrollmentException(string message) : base(message) { }
+
+    public static async Task<EnrollmentException> FromResponseAsync(HttpResponseMessage response)
+    {
+        var status = response.StatusCode switch
+        {
+            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => "IDSync ou dispositivo não autorizado.",
+            HttpStatusCode.NotFound => "A empresa ou serviço do browser não foi encontrado.",
+            HttpStatusCode.TooManyRequests => "Demasiadas tentativas de enrollment.",
+            _ => "O Agent API recusou o enrollment."
+        };
+
+        return new EnrollmentException($"{status} (HTTP {(int)response.StatusCode}).");
+    }
+}
+
+public sealed record EnrollmentRequest(
+    [property: JsonPropertyName("idSync")] string IdSync,
+    [property: JsonPropertyName("hostname")] string Hostname,
+    [property: JsonPropertyName("operatingSystem")] string OperatingSystem,
+    [property: JsonPropertyName("operatingSystemVersion")] string OperatingSystemVersion,
+    [property: JsonPropertyName("browserVersion")] string BrowserVersion,
+    [property: JsonPropertyName("architecture")] string Architecture,
+    [property: JsonPropertyName("installationId")] string InstallationId);
+
+public sealed record EnrollmentResponse(
+    [property: JsonPropertyName("enrolled")] bool Enrolled,
+    [property: JsonPropertyName("companyId")] string? CompanyId,
+    [property: JsonPropertyName("companyName")] string? CompanyName,
+    [property: JsonPropertyName("deviceId")] string? DeviceId,
+    [property: JsonPropertyName("syncToken")] string? SyncToken,
+    [property: JsonPropertyName("policy")] JsonElement? Policy,
+    [property: JsonPropertyName("policyVersion")] int PolicyVersion,
+    [property: JsonPropertyName("nextPolicySyncSeconds")] int NextPolicySyncSeconds);
+
+public sealed record PolicyResponse(
+    [property: JsonPropertyName("policyVersion")] int PolicyVersion,
+    [property: JsonPropertyName("issuedAt")] DateTimeOffset IssuedAt,
+    [property: JsonPropertyName("expiresAt")] DateTimeOffset? ExpiresAt,
+    [property: JsonPropertyName("policy")] JsonElement Policy);
+
+public sealed record BrowserEvent(
+    [property: JsonPropertyName("eventId")] string EventId,
+    [property: JsonPropertyName("type")] string Type,
+    [property: JsonPropertyName("occurredAt")] DateTimeOffset OccurredAt,
+    [property: JsonPropertyName("domain")] string? Domain,
+    [property: JsonPropertyName("decision")] string? Decision,
+    [property: JsonPropertyName("policyVersion")] int PolicyVersion,
+    [property: JsonPropertyName("browserVersion")] string BrowserVersion);
+
+public sealed record UpdateResponse(
+    [property: JsonPropertyName("available")] bool Available,
+    [property: JsonPropertyName("version")] string? Version,
+    [property: JsonPropertyName("packageUrl")] string? PackageUrl,
+    [property: JsonPropertyName("sha256")] string? Sha256,
+    [property: JsonPropertyName("signature")] string? Signature);
