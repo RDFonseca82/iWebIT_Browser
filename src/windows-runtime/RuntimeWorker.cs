@@ -123,4 +123,40 @@ public sealed class RuntimeWorker : BackgroundService
             return FailureRetry;
         }
     }
+    
+    private async Task ReportBrowserInventoryAsync(
+        EnrollmentState state,
+        int policyVersion,
+        CancellationToken cancellationToken)
+    {
+        var discovery = _browserDiscovery.Discover();
+        var events = discovery.Browsers.Select(browser => new BrowserEvent(
+            Guid.NewGuid().ToString("N"),
+            "browser_detected",
+            discovery.DiscoveredAtUtc,
+            null,
+            null,
+            policyVersion,
+            browser.Version ?? "unknown",
+            Environment.UserName,
+            browser.Family,
+            browser.Engine,
+            browser.Channel,
+            browser.ExecutablePath,
+            browser.CanApplyPolicies,
+            browser.CanCollectTelemetry)).ToArray();
+
+        if (events.Length > 0)
+        {
+            await _agentClient.SendEventsAsync(
+                state.DeviceId,
+                state.SyncToken,
+                events,
+                cancellationToken);
+        }
+
+        _logger.LogInformation(
+            "Inventário Web Control atualizado: {BrowserCount} browsers detetados.",
+            discovery.Browsers.Count);
+    }
 }
