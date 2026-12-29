@@ -1,0 +1,68 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+      Name="iWebIT Web Control"
+      Manufacturer="iWebIT"
+      Version="$(var.ProductVersion)"
+      UpgradeCode="{A2A8D7F2-0C35-4E1D-9F3C-C3A1D0B6A9E1}"
+      Scope="perMachine">
+
+    <SummaryInformation Description="iWebIT Web Control Agent" Manufacturer="iWebIT" />
+    <MajorUpgrade DowngradeErrorMessage="Já está instalada uma versão mais recente do iWebIT Web Control." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Property Id="IWEBITENROLLED">
+      <RegistrySearch
+          Id="IWebITWebControlEnrollment"
+          Root="HKLM"
+          Key="SOFTWARE\iWebIT\Web Control"
+          Name="Enrolled"
+          Type="raw"
+          Win64="yes" />
+    </Property>
+
+    <Launch Condition="IWEBITENROLLED = &quot;1&quot;">
+      Execute primeiro o bootstrapper do Web Control e valide um IDSync válido da empresa.
+    </Launch>
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="iWebIT">
+        <Directory Id="WEBCONTROLFOLDER" Name="Web Control" />
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="WebControlFeature" Title="iWebIT Web Control" Level="1">
+      <ComponentRef Id="WebControlRuntimeComponent" />
+      <ComponentRef Id="WebControlBootstrapperComponent" />
+    </Feature>
+
+    <Component Id="WebControlRuntimeComponent" Directory="WEBCONTROLFOLDER" Guid="*">
+      <File
+          Id="WebControlRuntimeExe"
+          Source="$(var.RuntimePublishDir)\iWebIT.SecureBrowser.WindowsRuntime.exe"
+          KeyPath="yes" />
+      <ServiceInstall
+          Id="WebControlRuntimeService"
+          Name="iWebITWebControlRuntime"
+          DisplayName="iWebIT Web Control Runtime"
+          Description="Runtime local do iWebIT Web Control."
+          Type="ownProcess"
+          Start="auto"
+          ErrorControl="normal"
+          Account="LocalSystem" />
+      <ServiceControl
+          Id="WebControlRuntimeServiceControl"
+          Name="iWebITWebControlRuntime"
+          Start="install"
+          Stop="both"
+          Remove="uninstall"
+          Wait="yes" />
+    </Component>
+
+    <Component Id="WebControlBootstrapperComponent" Directory="WEBCONTROLFOLDER" Guid="*">
+      <File
+          Id="WebControlBootstrapperExe"
+          Source="$(var.BootstrapperPublishDir)\iWebIT.SecureBrowser.WindowsBootstrapper.exe"
+          KeyPath="yes" />
+    </Component>
+  </Package>
+</Wix>
