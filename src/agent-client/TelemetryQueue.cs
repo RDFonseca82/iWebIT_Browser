@@ -80,7 +80,8 @@ public sealed class TelemetryEventQueue
 
 public sealed record TelemetryNavigationOptions(
     int PolicyVersion,
-    string BrowserVersion);
+    string BrowserVersion,
+    string? UserName = null);
 
 public static class TelemetryEventFactory
 {
@@ -109,6 +110,7 @@ public static class TelemetryEventFactory
             uri?.Host.TrimEnd('.').ToLowerInvariant(),
             decision.Decision.ToString().ToLowerInvariant(),
             options.PolicyVersion,
-            options.BrowserVersion);
+            options.BrowserVersion,
+            options.UserName);
     }
 }
