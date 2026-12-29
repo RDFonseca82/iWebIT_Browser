@@ -20,7 +20,7 @@ public static class Program
         if (!args.Contains("enroll", StringComparer.OrdinalIgnoreCase))
         {
             Console.Error.WriteLine(
-                "Uso: iWebIT.SecureBrowser.WindowsBootstrapper.exe enroll [--idsync <IDSync>] [--unattended]");
+                "Uso: iWebIT Web Control Bootstrapper enroll [--idsync <IDSync>] [--unattended]");
             return 2;
         }
 
@@ -60,6 +60,7 @@ public static class Program
                 DateTimeOffset.UtcNow);
 
             new EnrollmentStateStore().Save(state);
+            WriteEnrollmentMarker();
 
             Console.WriteLine($"Enrollment validado para {enrollment.CompanyName ?? enrollment.CompanyId}.");
             return 0;
@@ -71,7 +72,7 @@ public static class Program
         }
         catch
         {
-            Console.Error.WriteLine("Não foi possível concluir o enrollment seguro através do Agent API.");
+            Console.Error.WriteLine("Não foi possível concluir o enrollment Web Control através do Agent API.");
             return 20;
         }
     }
@@ -152,6 +153,17 @@ public static class Program
         return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
     }
 
+    private static void WriteEnrollmentMarker()
+    {
+        using var key = Registry.LocalMachine.CreateSubKey(
+            @"SOFTWARE\iWebIT\Web Control",
+            writable: true)
+            ?? throw new InvalidOperationException("Não foi possível criar o marcador de enrollment.");
+
+        key.SetValue("Enrolled", 1, RegistryValueKind.DWord);
+        key.SetValue("EnrolledAtUtc", DateTimeOffset.UtcNow.ToString("O"), RegistryValueKind.String);
+    }
+
     private static string CreateInstallationId(string architecture)
     {
         var machineGuid = Registry.GetValue(
@@ -160,7 +172,7 @@ public static class Program
             null)?.ToString();
 
         var material = machineGuid is not null
-            ? $"iwebit-secure-browser|{machineGuid}|{architecture}"
+            ? $"iwebit-web-control|{machineGuid}|{architecture}"
             : $"iwebit-secure-browser|{Environment.MachineName}|{architecture}";
 
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(material));
