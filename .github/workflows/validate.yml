@@ -59,4 +59,9 @@ jobs:
           test -f docs/enrollment-state.md
           test -f docs/policy-engine.md
           test -f docs/chromium-policies.md
+          test -f docs/chromium-policy-status.md
+          test -f src/chromium-ui/policy-status.html
+          test -f src/chromium-ui/policy-status.css
+          test -f src/chromium-ui/policy-status.js
+          ! rg -n "agent\\.iwebit\\.app|cloud\\.iwebit\\.app|fetch\\(|XMLHttpRequest" src/chromium-ui
           test -f docs/roadmap.md
