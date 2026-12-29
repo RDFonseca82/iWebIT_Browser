@@ -19,18 +19,21 @@ O portal `https://cloud.iwebit.app` continua a ser apenas a interface de gestão
 
 ## Browsers suportados
 
-A implementação deve usar adaptadores por browser, porque os nomes das políticas e os mecanismos de instalação forçada não são iguais.
+O agente não fica limitado ao Chromium. A deteção identifica o motor e a família, e cada browser é controlado através de um adapter próprio.
 
-Fase inicial:
+Prioridade inicial:
 
 - Google Chrome;
 - Microsoft Edge;
+- Mozilla Firefox e Firefox ESR;
 - Chromium;
+- Opera;
 - Brave;
-- Vivaldi;
-- Opera.
+- Vivaldi.
 
-Firefox e browsers não baseados em Chromium ficam fora do primeiro ciclo. O agente pode detetar a instalação, mas não deve afirmar que consegue aplicar controlo ou telemetria completa sem um adaptador específico.
+Depois serão avaliados Waterfox, LibreWolf, Tor Browser e outras distribuições. Safari e Internet Explorer podem ser detetados quando aplicável, mas não devem ser apresentados como browsers geridos sem um adapter real.
+
+Um browser detetado sem extensão/política confirmada aparece como **detetado / não gerido**.
 
 ## Arquitetura
 
@@ -41,22 +44,22 @@ iWebIT Cloud Portal
                          │ gestão
                          ▼
 agent.iwebit.app
-  enrollment IDSync, políticas, listas de categorias, telemetria e releases
+  enrollment IDSync, políticas, listas de categorias e telemetria
                          │
                          │ HTTPS
                          ▼
 iWebIT Browser Control Agent
-  serviço Windows + descoberta + adaptadores + fila offline
+  serviço Windows + descoberta + adapters + fila offline
           │                         │
           │ Native Messaging        │ políticas empresariais
           ▼                         ▼
-extensão iWebIT gerida       Registry/Enterprise Policies
+extensões iWebIT geridas      Registry/Enterprise Policies
           │
           ▼
-Chrome / Edge / outros Chromium
+Chrome / Edge / Firefox / Opera / outros browsers
 ```
 
-O agente e a extensão não enviam dados para `cloud.iwebit.app`.
+O agente e as extensões não enviam dados para `cloud.iwebit.app`.
 
 ## Telemetria
 
@@ -65,6 +68,7 @@ A extensão recolhe eventos de navegação e utilização e envia-os para o agen
 O modelo deve suportar:
 
 - browser e versão;
+- motor e família;
 - perfil e utilizador Windows;
 - domínio e URL, de acordo com a política de privacidade da empresa;
 - título da página, opcional;
@@ -106,7 +110,7 @@ A branch `browser-control-agent` contém o desenho inicial do novo produto e nã
 ## Documentação
 
 - [Arquitetura do agente](docs/browser-control-agent.md)
-- [Modelo de telemetria](docs/browser-control-telemetry.md)
 - [Matriz de browsers](docs/browser-support-matrix.md)
+- [Modelo de telemetria](docs/browser-control-telemetry.md)
 - [Modelo de política](config/browser-control-policy.schema.json)
 - [Política de segurança](SECURITY.md)
