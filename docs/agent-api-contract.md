@@ -143,3 +143,17 @@ The response must include a signed package URL, version, SHA-256 and signature m
 - Do not return credentials in error messages.
 - Rate-limit enrollment attempts.
 - Audit enrollment, policy changes, telemetry ingestion and update results.
+
+## Estado da implementação no backend
+
+O backend de `agent.iwebit.app` já contém uma primeira slice isolada em `browser/index.php` e `app/browser/browser_api_v1.php`, protegida pela feature flag `BROWSER_API_V1`.
+
+Estado atual:
+
+- enrollment por IdSync existente e associação ao `Tbl_Device`;
+- token HMAC próprio do browser, validado em cada pedido;
+- política vazia válida enquanto o módulo de políticas ainda não estiver ligado ao portal;
+- validação de lotes de telemetria, sem persistência ainda;
+- endpoint de updates sem pacote até existir o repositório de binários assinados.
+
+A feature flag permanece desligada por defeito. Os endpoints legados do agente não fazem parte deste fluxo.
