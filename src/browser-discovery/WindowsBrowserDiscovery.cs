@@ -57,58 +57,60 @@ public sealed class WindowsBrowserDiscovery
         {
             foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
             {
-                RegistryKey? baseKey = null;
+                List<string> discovered;
 
                 try
                 {
-                    baseKey = RegistryKey.OpenBaseKey(hive, view);
-
-                    foreach (var subkeyPath in UninstallSubkeys)
-                    {
-                        using var uninstall = baseKey.OpenSubKey(subkeyPath);
-                        if (uninstall is null)
-                            continue;
-
-                        var discovered = new List<string>();
-
-                        foreach (var name in uninstall.GetSubKeyNames())
-                        {
-                            using var app = uninstall.OpenSubKey(name);
-                            var displayName = app?.GetValue("DisplayName") as string;
-                            var installLocation = app?.GetValue("InstallLocation") as string;
-                            var displayIcon = app?.GetValue("DisplayIcon") as string;
-
-                            if (string.IsNullOrWhiteSpace(displayName) &&
-                                string.IsNullOrWhiteSpace(displayIcon))
-                                continue;
-
-                            var executable = ExtractExecutable(displayIcon);
-                            if (string.IsNullOrWhiteSpace(executable) &&
-                                !string.IsNullOrWhiteSpace(installLocation))
-                                executable = FindKnownExecutable(installLocation);
-
-                            if (!string.IsNullOrWhiteSpace(executable))
-                                discovered.Add(executable);
-                        }
-
-                        foreach (var executable in discovered)
-                            yield return executable;
-                    }
+                    discovered = ReadRegistryView(hive, view);
                 }
                 catch (SecurityException)
                 {
-                    // A restricted service account may not read one registry view.
+                    discovered = [];
                 }
                 catch (UnauthorizedAccessException)
                 {
-                    // Continue with the remaining hives and views.
+                    discovered = [];
                 }
-                finally
-                {
-                    baseKey?.Dispose();
-                }
+
+                foreach (var executable in discovered)
+                    yield return executable;
             }
         }
+    }
+
+    private static List<string> ReadRegistryView(RegistryHive hive, RegistryView view)
+    {
+        using var baseKey = RegistryKey.OpenBaseKey(hive, view);
+        var discovered = new List<string>();
+
+        foreach (var subkeyPath in UninstallSubkeys)
+        {
+            using var uninstall = baseKey.OpenSubKey(subkeyPath);
+            if (uninstall is null)
+                continue;
+
+            foreach (var name in uninstall.GetSubKeyNames())
+            {
+                using var app = uninstall.OpenSubKey(name);
+                var displayName = app?.GetValue("DisplayName") as string;
+                var installLocation = app?.GetValue("InstallLocation") as string;
+                var displayIcon = app?.GetValue("DisplayIcon") as string;
+
+                if (string.IsNullOrWhiteSpace(displayName) &&
+                    string.IsNullOrWhiteSpace(displayIcon))
+                    continue;
+
+                var executable = ExtractExecutable(displayIcon);
+                if (string.IsNullOrWhiteSpace(executable) &&
+                    !string.IsNullOrWhiteSpace(installLocation))
+                    executable = FindKnownExecutable(installLocation);
+
+                if (!string.IsNullOrWhiteSpace(executable))
+                    discovered.Add(executable);
+            }
+        }
+
+        return discovered;
     }
 
     private static IEnumerable<string> DiscoverKnownPaths()
