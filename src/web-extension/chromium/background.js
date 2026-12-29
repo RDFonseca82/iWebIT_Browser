@@ -66,7 +66,7 @@ chrome.webNavigation.onCommitted.addListener((details) => {
   if (!domain) return;
 
   if (activeTabs.has(details.tabId)) endActiveTab(details.tabId, "navigation");
-  beginActiveTab(details.tabId, details.tabId, details.url);
+  beginActiveTab(details.tabId, focusedWindowId, details.url);
 
   sendEvent({
     eventId: crypto.randomUUID(),
