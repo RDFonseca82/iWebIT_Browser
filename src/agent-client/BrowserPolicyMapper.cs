@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace iWebIT.SecureBrowser.AgentClient;
+namespace iWebIT.WebControl.AgentClient;
 
 public static class BrowserPolicyMapper
 {
