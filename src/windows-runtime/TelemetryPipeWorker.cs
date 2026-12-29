@@ -5,6 +5,7 @@ using System.Security.Principal;
 using System.Text.Json;
 using iWebIT.SecureBrowser.AgentClient;
 using iWebIT.SecureBrowser.WindowsEnrollment;
+using iWebIT.WebControl.BrowserDiscovery;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -151,7 +152,7 @@ public sealed class TelemetryPipeWorker : BackgroundService
         }
     }
 
-    private static bool TryParseEvent(
+    private bool TryParseEvent(
         string line,
         out BrowserEvent browserEvent)
     {
@@ -179,10 +180,23 @@ public sealed class TelemetryPipeWorker : BackgroundService
                 return false;
             }
 
+            var userName = parsed.UserName?.Trim();
+            if (string.IsNullOrWhiteSpace(userName))
+                userName = WindowsSessionUsers.GetActiveUserNames().FirstOrDefault();
+
+            if (string.IsNullOrWhiteSpace(userName))
+            {
+                _logger.LogWarning(
+                    "Telemetria rejeitada: não existe um utilizador Windows ativo para associar ao evento.");
+                return false;
+            }
+
             browserEvent = parsed with
             {
                 Domain = parsed.Domain.TrimEnd('.').ToLowerInvariant(),
-                Decision = parsed.Decision.ToLowerInvariant()
+                Decision = parsed.Decision.ToLowerInvariant(),
+                UserName = userName,
+                Hostname = WindowsSessionUsers.DnsHostName
             };
 
             return true;
