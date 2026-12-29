@@ -63,7 +63,7 @@
     </Component>
     <CustomAction
         Id="EnrollWebControl"
-        FileKey="WebControlBootstrapperExe"
+        FileRef="WebControlBootstrapperExe"
         ExeCommand="enroll --idsync &quot;[IDSYNC]&quot; --ui-level [UILevel]"
         Execute="deferred"
         Impersonate="yes"
