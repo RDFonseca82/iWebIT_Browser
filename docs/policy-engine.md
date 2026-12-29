@@ -22,3 +22,9 @@ A aplicação Chromium deve bloquear a navegação quando:
 - houver conflito entre versões de política.
 
 A decisão local deve incluir a versão da política e a regra correspondente para permitir auditoria e explicação ao utilizador.
+
+## Validação fail-closed
+
+Antes de aplicar uma política, o cliente valida a versão, as datas de validade, as listas de URLs e os valores enumerados. Uma política expirada, futura, vazia ou malformada é rejeitada.
+
+Quando a política é rejeitada, a decisão de navegação é **Blocked**. O browser não deve substituir silenciosamente uma política inválida por uma configuração permissiva.
