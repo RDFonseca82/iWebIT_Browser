@@ -51,24 +51,23 @@
         <RegistryValue Type="string" Value="[#WebControlNativeHostManifest]" />
       </RegistryKey>
 
-      <RegistryKey Root="HKLM" Key="SOFTWARE\Policies\Google\Chrome\ExtensionSettings">
-        <RegistryValue
-            Name="pglffajoflcklgihjckegkbmahfieclh"
-            Type="string"
-            Value="{&quot;installation_mode&quot;:&quot;force_installed&quot;,&quot;update_url&quot;:&quot;https://agent.iwebit.app/browser/extensions/chromium/updates.xml&quot;}" />
-      </RegistryKey>
-      <RegistryKey Root="HKLM" Key="SOFTWARE\Policies\Microsoft\Edge\ExtensionSettings">
-        <RegistryValue
-            Name="pglffajoflcklgihjckegkbmahfieclh"
-            Type="string"
-            Value="{&quot;installation_mode&quot;:&quot;force_installed&quot;,&quot;update_url&quot;:&quot;https://agent.iwebit.app/browser/extensions/chromium/updates.xml&quot;}" />
-      </RegistryKey>
-      <RegistryKey Root="HKLM" Key="SOFTWARE\Policies\Mozilla\Firefox\ExtensionSettings">
-        <RegistryValue
-            Name="web-control@iwebit.app"
-            Type="string"
-            Value="{&quot;installation_mode&quot;:&quot;force_installed&quot;,&quot;install_url&quot;:&quot;https://agent.iwebit.app/browser/extensions/firefox/iwebit-webcontrol-firefox.xpi&quot;}" />
-      </RegistryKey>
+      <!-- Manual extension mode: remove the previous self-hosted force-install policies.
+           The service and Native Messaging hosts remain installed. -->
+      <RemoveRegistryValue
+          Root="HKLM"
+          Key="SOFTWARE\Policies\Google\Chrome\ExtensionSettings"
+          Name="pglffajoflcklgihjckegkbmahfieclh"
+          Action="removeOnInstall" />
+      <RemoveRegistryValue
+          Root="HKLM"
+          Key="SOFTWARE\Policies\Microsoft\Edge\ExtensionSettings"
+          Name="pglffajoflcklgihjckegkbmahfieclh"
+          Action="removeOnInstall" />
+      <RemoveRegistryValue
+          Root="HKLM"
+          Key="SOFTWARE\Policies\Mozilla\Firefox\ExtensionSettings"
+          Name="web-control@iwebit.app"
+          Action="removeOnInstall" />
     </Component>
 
     <Component Id="WebControlRuntimeComponent" Directory="WEBCONTROLFOLDER" Guid="*" Bitness="always64">
