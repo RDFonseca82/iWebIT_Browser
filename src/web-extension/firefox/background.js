@@ -3,14 +3,43 @@ let nativePort = null;
 const activeTabs = new Map();
 let focusedWindowId = chrome.windows.WINDOW_ID_NONE;
 
+function diagnostic(reason, details = {}) {
+  const version = chrome.runtime.getManifest().version;
+  const detailText = Object.entries(details)
+    .map(([key, value]) => `${key}=${value}`)
+    .join("; ");
+  console.info("[iWebIT Web Control]", reason, details);
+  sendEvent({
+    eventId: crypto.randomUUID(),
+    type: "extension_state",
+    occurredAt: nowIso(),
+    domain: null,
+    decision: "allowed",
+    browserVersion: "extension",
+    extensionVersion: version,
+    reason: detailText ? `${reason}; ${detailText}` : reason
+  });
+}
+
 function connectNativeHost() {
   if (nativePort) return nativePort;
   try {
+    console.info("[iWebIT Web Control] native host connection starting", nativeHostName);
     nativePort = chrome.runtime.connectNative(nativeHostName);
+    nativePort.onMessage.addListener((message) => {
+      console.info("[iWebIT Web Control] native host message", message);
+    });
     nativePort.onDisconnect.addListener(() => {
+      const error = chrome.runtime.lastError;
+      console.error(
+        "[iWebIT Web Control] native host disconnected",
+        error?.message || "no error"
+      );
       nativePort = null;
     });
-  } catch {
+    console.info("[iWebIT Web Control] native host connection created");
+  } catch (error) {
+    console.error("[iWebIT Web Control] native host connection failed", error);
     nativePort = null;
   }
   return nativePort;
@@ -36,10 +65,26 @@ function detectBrowserFamily() {
 function sendEvent(event) {
   const port = connectNativeHost();
   if (port) {
-    port.postMessage({
-      browserFamily: event.browserFamily || detectBrowserFamily(),
-      ...event
-    });
+    try {
+      const payload = {
+        browserFamily: event.browserFamily || detectBrowserFamily(),
+        ...event
+      };
+      port.postMessage(payload);
+      console.info(
+        "[iWebIT Web Control] event sent",
+        payload.type,
+        payload.reason || ""
+      );
+    } catch (error) {
+      console.error("[iWebIT Web Control] event send failed", error);
+      nativePort = null;
+    }
+  } else {
+    console.error(
+      "[iWebIT Web Control] event not sent: native host unavailable",
+      event.type
+    );
   }
 }
 
@@ -53,6 +98,7 @@ async function captureOpenTabs() {
     const activeTab = tabs.find((tab) => tab.active && Number.isInteger(tab.windowId));
     if (activeTab) focusedWindowId = activeTab.windowId;
 
+    let captured = 0;
     for (const tab of tabs) {
       if (!Number.isInteger(tab.id) || !Number.isInteger(tab.windowId) || !tab.url) continue;
 
@@ -70,9 +116,16 @@ async function captureOpenTabs() {
         extensionVersion: chrome.runtime.getManifest().version,
         reason: "extension_started"
       });
+      captured++;
     }
-  } catch {
-    // The browser may still be restoring its sessions during startup.
+
+    diagnostic("startup_tabs_captured", {
+      totalTabs: tabs.length,
+      httpTabs: captured
+    });
+  } catch (error) {
+    console.error("[iWebIT Web Control] open tab capture failed", error);
+    diagnostic("startup_tabs_capture_failed");
   }
 }
 
@@ -106,6 +159,7 @@ chrome.webNavigation.onCommitted.addListener((details) => {
   const domain = domainFromUrl(details.url);
   if (!domain) return;
 
+  console.info("[iWebIT Web Control] navigation committed", domain);
   if (activeTabs.has(details.tabId)) endActiveTab(details.tabId, "navigation");
   beginActiveTab(details.tabId, focusedWindowId, details.url);
 
@@ -121,6 +175,7 @@ chrome.webNavigation.onCommitted.addListener((details) => {
 });
 
 chrome.tabs.onActivated.addListener(async ({ tabId, windowId }) => {
+  console.info("[iWebIT Web Control] tab activated", { tabId, windowId });
   for (const [currentTabId, current] of activeTabs) {
     if (current.windowId === windowId && currentTabId !== tabId) {
       endActiveTab(currentTabId, "tab_changed");
@@ -158,14 +213,9 @@ chrome.downloads.onCreated.addListener((download) => {
   });
 });
 
-sendEvent({
-  eventId: crypto.randomUUID(),
-  type: "extension_state",
-  occurredAt: nowIso(),
-  domain: null,
-  decision: "allowed",
-  browserVersion: "unknown",
-  extensionVersion: chrome.runtime.getManifest().version
+diagnostic("extension_started", {
+  browserFamily: detectBrowserFamily(),
+  manifestVersion: chrome.runtime.getManifest().version
 });
 
 captureOpenTabs();
