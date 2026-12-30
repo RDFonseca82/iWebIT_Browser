@@ -168,8 +168,6 @@ public sealed class WindowsBrowserHistoryCollector
                         "history",
                         "windows-history",
                         null,
-                        null,
-                        "history",
                         profile.ProfileId,
                         "history",
                         row.ActiveSeconds,
