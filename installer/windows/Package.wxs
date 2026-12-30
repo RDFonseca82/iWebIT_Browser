@@ -56,18 +56,15 @@
       <RemoveRegistryValue
           Root="HKLM"
           Key="SOFTWARE\Policies\Google\Chrome\ExtensionSettings"
-          Name="pglffajoflcklgihjckegkbmahfieclh"
-          Action="removeOnInstall" />
+          Name="pglffajoflcklgihjckegkbmahfieclh" />
       <RemoveRegistryValue
           Root="HKLM"
           Key="SOFTWARE\Policies\Microsoft\Edge\ExtensionSettings"
-          Name="pglffajoflcklgihjckegkbmahfieclh"
-          Action="removeOnInstall" />
+          Name="pglffajoflcklgihjckegkbmahfieclh" />
       <RemoveRegistryValue
           Root="HKLM"
           Key="SOFTWARE\Policies\Mozilla\Firefox\ExtensionSettings"
-          Name="web-control@iwebit.app"
-          Action="removeOnInstall" />
+          Name="web-control@iwebit.app" />
     </Component>
 
     <Component Id="WebControlRuntimeComponent" Directory="WEBCONTROLFOLDER" Guid="*" Bitness="always64">
