@@ -11,7 +11,7 @@
     <MediaTemplate EmbedCab="yes" />
 
     <Property Id="IDSYNC" Secure="yes" Hidden="yes" />
-    <Launch Condition="Installed OR IDSYNC OR UILevel &gt;= 5" Message="Introduza um IDSync válido da empresa para instalar o iWebIT Web Control." />
+    <Launch Condition="IDSYNC OR UILevel &gt;= 5" Message="Introduza um IDSync válido da empresa para instalar o iWebIT Web Control." />
 
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="iWebIT">
@@ -71,8 +71,8 @@
           <Publish Event="SpawnDialog" Value="CancelDlg" Condition="1" />
         </Control>
       </Dialog>
-      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="IdSyncDlg" Condition="NOT Installed AND NOT IDSYNC" />
-      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Condition="Installed OR IDSYNC" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="IdSyncDlg" Condition="NOT IDSYNC AND NOT REMOVE" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Condition="IDSYNC OR REMOVE" />
     </UI>
 
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
@@ -81,7 +81,7 @@
       <Custom
           Action="EnrollWebControl"
           After="InstallServices"
-          Condition="NOT Installed AND IDSYNC" />
+          Condition="IDSYNC AND NOT REMOVE" />
     </InstallExecuteSequence>
 
   </Package>
