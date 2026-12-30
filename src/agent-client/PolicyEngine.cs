@@ -49,7 +49,7 @@ public static class PolicyValidator
         new(StringComparer.OrdinalIgnoreCase) { "allowed", "enabled", "disabled" };
 
     private static readonly HashSet<string> DevToolsModes =
-        new(StringComparer.OrdinalIgnoreCase) { "allowed", "disabled" };
+        new(StringComparer.OrdinalIgnoreCase) { "allowed", "enabled", "disabled" };
 
     private static readonly HashSet<string> DownloadModes =
         new(StringComparer.OrdinalIgnoreCase) { "allowed", "blocked", "restricted" };
