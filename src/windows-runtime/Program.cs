@@ -22,6 +22,7 @@ public static class Program
         builder.Services.AddSingleton<iWebIT.WebControl.AgentClient.AgentClient>();
         builder.Services.AddSingleton<iWebIT.WebControl.WindowsEnrollment.EnrollmentStateStore>();
         builder.Services.AddSingleton<PolicyCacheStore>();
+        builder.Services.AddSingleton<WindowsCategoryHostsBlocker>();
         builder.Services.AddSingleton<WindowsNativeBrowserPolicyApplier>();
         builder.Services.AddSingleton<iWebIT.WebControl.BrowserDiscovery.WindowsBrowserDiscovery>();
         builder.Services.AddSingleton<HistoryCursorStore>();
