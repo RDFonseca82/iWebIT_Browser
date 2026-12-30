@@ -229,25 +229,25 @@ public sealed class WindowsBrowserDiscovery
             var value = path.ToLowerInvariant();
 
             if (value.Contains(@"\google\chrome\"))
-                return new("chrome", "chromium", DetectChannel(value), true, false, "native-policy-candidate", "chromium-policy", null);
+                return new("chrome", "chromium", DetectChannel(value), true, true, "history-agent", "chromium-policy", "windows-history");
             if (value.Contains(@"\microsoft\edge\"))
-                return new("edge", "chromium", DetectChannel(value), true, false, "native-policy-candidate", "chromium-policy", null);
+                return new("edge", "chromium", DetectChannel(value), true, true, "history-agent", "chromium-policy", "windows-history");
             if (value.Contains(@"\bravesoftware\brave-browser\"))
-                return new("brave", "chromium", "stable", true, true, "extension-required", "chromium-extension", "web-extension");
+                return new("brave", "chromium", "stable", true, true, "history-agent", "chromium-policy", "windows-history");
             if (value.Contains(@"\vivaldi\"))
-                return new("vivaldi", "chromium", "stable", true, true, "extension-required", "chromium-extension", "web-extension");
+                return new("vivaldi", "chromium", "stable", true, true, "history-agent", "chromium-policy", "windows-history");
             if (value.Contains(@"\opera\"))
-                return new("opera", "chromium", "stable", true, true, "extension-required", "chromium-extension", "web-extension");
+                return new("opera", "chromium", "stable", true, true, "history-agent", "chromium-policy", "windows-history");
             if (value.Contains(@"\chromium\"))
-                return new("chromium", "chromium", "stable", false, true, "extension-required", "chromium-extension", "web-extension");
+                return new("chromium", "chromium", "stable", false, true, "history-agent", null, "windows-history");
             if (value.Contains(@"\waterfox\"))
-                return new("waterfox", "gecko", "stable", false, true, "extension-required", "gecko-extension", "web-extension");
+                return new("waterfox", "gecko", "stable", false, true, "history-agent", null, "windows-history");
             if (value.Contains(@"\librewolf\"))
-                return new("librewolf", "gecko", "stable", false, true, "extension-required", "gecko-extension", "web-extension");
+                return new("librewolf", "gecko", "stable", false, true, "history-agent", null, "windows-history");
             if (value.Contains(@"\tor browser\"))
                 return new("tor", "gecko", "unknown", false, false, "telemetry-disabled", null, null);
             if (value.Contains(@"\mozilla firefox\"))
-                return new("firefox", "gecko", "stable", false, true, "extension-required", "gecko-extension", "web-extension");
+                return new("firefox", "gecko", "stable", false, true, "history-agent", null, "windows-history");
 
             return null;
         }
