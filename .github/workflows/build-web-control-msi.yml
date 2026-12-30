@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Versão semântica do Web Control (ex.: 0.1.20)"
+        description: "Versão semântica do Web Control (ex.: 0.1.21)"
         required: true
-        default: "0.1.20"
+        default: "0.1.21"
         type: string
   push:
     branches:
@@ -45,7 +45,7 @@ jobs:
             $version = if ($env:REF_NAME -match '^web-control-v') {
               $env:REF_NAME -replace '^web-control-v', ''
             } else {
-              '0.1.20'
+              '0.1.21'
             }
           }
           if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
@@ -66,16 +66,16 @@ jobs:
 
       - name: Publish enrollment bootstrapper
         shell: pwsh
-        run: dotnet publish src/windows-bootstrapper/IWebIT.SecureBrowser.WindowsBootstrapper.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version="$env:WEB_CONTROL_VERSION" --output "$env:RUNNER_TEMP\web-control\bootstrapper"
+        run: dotnet publish src/windows-bootstrapper/IWebIT.SecureBrowser.WindowsBootstrapper.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:Version="$env:WEB_CONTROL_VERSION" --output "$env:RUNNER_TEMP\web-control\bootstrapper"
 
       - name: Publish Windows runtime
         shell: pwsh
-        run: dotnet publish src/windows-runtime/IWebIT.SecureBrowser.WindowsRuntime.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version="$env:WEB_CONTROL_VERSION" --output "$env:RUNNER_TEMP\web-control\runtime"
+        run: dotnet publish src/windows-runtime/IWebIT.SecureBrowser.WindowsRuntime.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:Version="$env:WEB_CONTROL_VERSION" --output "$env:RUNNER_TEMP\web-control\runtime"
 
       - name: Publish native messaging host
         shell: pwsh
         run: |
-          dotnet publish src/native-host/iWebIT.WebControl.NativeHost.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output "$env:RUNNER_TEMP\web-control\native-host"
+          dotnet publish src/native-host/iWebIT.WebControl.NativeHost.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true --output "$env:RUNNER_TEMP\web-control\native-host"
           Copy-Item -LiteralPath "$env:GITHUB_WORKSPACE\src\native-host\com.iwebit.webcontrol.json" -Destination "$env:RUNNER_TEMP\web-control\native-host\com.iwebit.webcontrol.json" -Force
 
       - name: Build MSI
