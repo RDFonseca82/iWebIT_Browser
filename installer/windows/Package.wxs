@@ -54,13 +54,9 @@
           Wait="yes" />
     </Component>
 
-    <Binary
-        Id="WebControlRuntimeBinary"
-        SourceFile="$(var.RuntimePublishDir)\iWebIT.WebControl.WindowsRuntime.exe" />
-
     <CustomAction
         Id="EnrollWebControl"
-        BinaryRef="WebControlRuntimeBinary"
+        FileRef="WebControlRuntimeExe"
         ExeCommand="enroll --idsync &quot;[IDSYNC]&quot; --ui-level [UILevel]"
         Execute="deferred"
         Impersonate="no"
