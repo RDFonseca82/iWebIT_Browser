@@ -54,17 +54,13 @@ jobs:
           "version=$version" >> $env:GITHUB_OUTPUT
           "WEB_CONTROL_VERSION=$version" >> $env:GITHUB_ENV
 
-      - name: Publish enrollment bootstrapper
-        shell: pwsh
-        run: dotnet publish src/windows-bootstrapper/IWebIT.SecureBrowser.WindowsBootstrapper.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:Version="$env:WEB_CONTROL_VERSION" --output "$env:RUNNER_TEMP\web-control\bootstrapper"
-
       - name: Publish Windows runtime
         shell: pwsh
         run: dotnet publish src/windows-runtime/IWebIT.SecureBrowser.WindowsRuntime.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:Version="$env:WEB_CONTROL_VERSION" --output "$env:RUNNER_TEMP\web-control\runtime"
 
       - name: Build MSI
         shell: pwsh
-        run: dotnet build installer/windows/IWebIT.WebControl.wixproj --configuration Release -p:ProductVersion="$env:WEB_CONTROL_VERSION" -p:RuntimePublishDir="$env:RUNNER_TEMP\web-control\runtime" -p:BootstrapperPublishDir="$env:RUNNER_TEMP\web-control\bootstrapper"
+        run: dotnet build installer/windows/IWebIT.WebControl.wixproj --configuration Release -p:ProductVersion="$env:WEB_CONTROL_VERSION" -p:RuntimePublishDir="$env:RUNNER_TEMP\web-control\runtime"
 
       - name: Collect packages and hashes
         shell: pwsh
@@ -72,17 +68,12 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP "web-control"
           $msi = Get-ChildItem -LiteralPath $env:GITHUB_WORKSPACE -Recurse -File -Filter "*.msi" | Select-Object -First 1
           if ($null -eq $msi) { throw "O MSI não foi produzido." }
-          $bootstrapper = Get-ChildItem -LiteralPath (Join-Path $root "bootstrapper") -File -Filter "iWebIT.WebControl.WindowsBootstrapper.exe" | Select-Object -First 1
-          if ($null -eq $bootstrapper) { throw "O bootstrapper não foi produzido." }
           $output = Join-Path $env:GITHUB_WORKSPACE "artifacts"
           New-Item -ItemType Directory -Force -Path $output | Out-Null
           $msiTarget = Join-Path $output "iWebIT.WebControl.$env:WEB_CONTROL_VERSION.x64.msi"
-          $bootstrapperTarget = Join-Path $output "iWebIT.WebControl.Bootstrapper.$env:WEB_CONTROL_VERSION.x64.exe"
           Copy-Item -LiteralPath $msi.FullName -Destination $msiTarget -Force
-          Copy-Item -LiteralPath $bootstrapper.FullName -Destination $bootstrapperTarget -Force
           @(
             "$(Get-FileHash -Algorithm SHA256 $msiTarget | Select-Object -ExpandProperty Hash)  $(Split-Path $msiTarget -Leaf)",
-            "$(Get-FileHash -Algorithm SHA256 $bootstrapperTarget | Select-Object -ExpandProperty Hash)  $(Split-Path $bootstrapperTarget -Leaf)"
           ) | Set-Content -LiteralPath (Join-Path $output "SHA256SUMS.txt") -Encoding ascii
 
       - name: Upload unsigned validation artifact
@@ -100,5 +91,4 @@ jobs:
           generate_release_notes: true
           files: |
             artifacts/iWebIT.WebControl.${{ steps.version.outputs.version }}.x64.msi
-            artifacts/iWebIT.WebControl.Bootstrapper.${{ steps.version.outputs.version }}.x64.exe
             artifacts/SHA256SUMS.txt
