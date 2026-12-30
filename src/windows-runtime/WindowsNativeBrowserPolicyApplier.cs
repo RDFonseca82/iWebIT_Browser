@@ -43,11 +43,14 @@ public sealed class WindowsNativeBrowserPolicyApplier
         };
 
     private readonly ILogger<WindowsNativeBrowserPolicyApplier> _logger;
+    private readonly WindowsCategoryHostsBlocker _categoryHostsBlocker;
 
     public WindowsNativeBrowserPolicyApplier(
-        ILogger<WindowsNativeBrowserPolicyApplier> logger)
+        ILogger<WindowsNativeBrowserPolicyApplier> logger,
+        WindowsCategoryHostsBlocker categoryHostsBlocker)
     {
         _logger = logger;
+        _categoryHostsBlocker = categoryHostsBlocker;
     }
 
     public async Task<IReadOnlyList<BrowserPolicyApplyResult>> ApplyAsync(
@@ -57,6 +60,7 @@ public sealed class WindowsNativeBrowserPolicyApplier
     {
         var blocked = ReadRules(rawPolicy, "urlBlocklist");
         var allowed = ReadRules(rawPolicy, "urlAllowlist");
+        var categoryBlocked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var candidates = discovery.Browsers
             .Where(browser => browser.CanApplyPolicies &&
                 string.Equals(browser.PolicyAdapter, "chromium-policy", StringComparison.OrdinalIgnoreCase) &&
@@ -88,11 +92,20 @@ public sealed class WindowsNativeBrowserPolicyApplier
             }
 
             blocked.UnionWith(feedRules);
+            categoryBlocked.UnionWith(feedRules);
         }
 
-        blocked.UnionWith(ReadCategoryDomains(rawPolicy, "customCategories"));
+        var customCategoryRules = ReadCategoryDomains(rawPolicy, "customCategories");
+        blocked.UnionWith(customCategoryRules);
+        categoryBlocked.UnionWith(customCategoryRules);
         allowed.UnionWith(ReadCategoryDomains(rawPolicy, "categoryExceptions"));
         blocked.ExceptWith(allowed);
+        categoryBlocked.ExceptWith(allowed);
+        var categoryHostCount = _categoryHostsBlocker.Apply(categoryBlocked, allowed);
+        _logger.LogInformation(
+            "Categorias Web Control preparadas: Rules={RuleCount}, HostsBlocked={HostCount}.",
+            categoryBlocked.Count,
+            categoryHostCount);
 
         var results = new List<BrowserPolicyApplyResult>(candidates.Length);
         foreach (var browser in candidates)
@@ -302,11 +315,33 @@ public sealed class WindowsNativeBrowserPolicyApplier
             yield return $"{originalHost}{normalizedPath}";
     }
 
+    private static bool IsPriorityPattern(string value)
+    {
+        var host = value.Trim().TrimStart('.');
+        var slash = host.IndexOf('/');
+        if (slash >= 0)
+            host = host[..slash];
+        if (host.StartsWith("www.", StringComparison.OrdinalIgnoreCase))
+            host = host[4..];
+
+        return host.Equals("pornhub.com", StringComparison.OrdinalIgnoreCase) ||
+               host.Equals("xvideos.com", StringComparison.OrdinalIgnoreCase) ||
+               host.Equals("xnxx.com", StringComparison.OrdinalIgnoreCase) ||
+               host.Equals("redtube.com", StringComparison.OrdinalIgnoreCase) ||
+               host.Equals("youporn.com", StringComparison.OrdinalIgnoreCase) ||
+               host.Equals("xhamster.com", StringComparison.OrdinalIgnoreCase) ||
+               host.Equals("tube8.com", StringComparison.OrdinalIgnoreCase) ||
+               host.Equals("spankbang.com", StringComparison.OrdinalIgnoreCase) ||
+               host.Equals("onlyfans.com", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static void WritePatterns(RegistryKey policy, IEnumerable<string> values)
     {
         var normalized = values
             .Where(static value => !string.IsNullOrWhiteSpace(value))
             .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(IsPriorityPattern)
+            .ThenBy(static value => value.Length)
             .Take(1000)
             .Select((value, index) => (Name: (index + 1).ToString(), Value: value))
             .ToArray();
