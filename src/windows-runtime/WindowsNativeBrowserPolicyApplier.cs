@@ -39,52 +39,85 @@ public sealed class WindowsNativeBrowserPolicyApplier
         _logger = logger;
     }
 
-    public async Task ApplyAsync(
+    public async Task<IReadOnlyList<BrowserPolicyApplyResult>> ApplyAsync(
         JsonElement rawPolicy,
         BrowserDiscoverySnapshot discovery,
         CancellationToken cancellationToken)
     {
         var blocked = ReadRules(rawPolicy, "urlBlocklist");
         var allowed = ReadRules(rawPolicy, "urlAllowlist");
+        var candidates = discovery.Browsers
+            .Where(browser => browser.CanApplyPolicies &&
+                string.Equals(browser.PolicyAdapter, "chromium-policy", StringComparison.OrdinalIgnoreCase) &&
+                ChromiumPolicyPaths.ContainsKey(browser.Family))
+            .ToArray();
 
         foreach (var category in ReadStrings(rawPolicy, "blockedCategories"))
         {
-            if (CategoryFeeds.TryGetValue(category, out var feedUrl))
+            if (!CategoryFeeds.TryGetValue(category, out var feedUrl))
+                continue;
+
+            var feedRules = await ReadCategoryFeedAsync(category, feedUrl, cancellationToken);
+            if (feedRules is null)
             {
-                var feedRules = await ReadCategoryFeedAsync(category, feedUrl, cancellationToken);
-                if (feedRules is null)
-                {
-                    _logger.LogWarning("A lista da categoria {Category} não está disponível. Os bloqueios anteriores foram preservados.", category);
-                    return;
-                }
-                blocked.UnionWith(feedRules);
+                _logger.LogWarning(
+                    "A lista da categoria {Category} não está disponível. Os bloqueios anteriores foram preservados.",
+                    category);
+
+                return candidates
+                    .Select(browser => new BrowserPolicyApplyResult(
+                        browser.Family,
+                        browser.ExecutablePath,
+                        browser.Version ?? "unknown",
+                        false,
+                        blocked.Count,
+                        allowed.Count,
+                        $"category-feed-unavailable:{category}"))
+                    .ToArray();
             }
+
+            blocked.UnionWith(feedRules);
         }
 
         blocked.UnionWith(ReadCategoryDomains(rawPolicy, "customCategories"));
         allowed.UnionWith(ReadCategoryDomains(rawPolicy, "categoryExceptions"));
-
         blocked.ExceptWith(allowed);
 
-        foreach (var browser in discovery.Browsers)
+        var results = new List<BrowserPolicyApplyResult>(candidates.Length);
+        foreach (var browser in candidates)
         {
-            if (!browser.CanApplyPolicies ||
-                !string.Equals(browser.PolicyAdapter, "chromium-policy", StringComparison.OrdinalIgnoreCase) ||
-                !ChromiumPolicyPaths.TryGetValue(browser.Family, out var policyPath))
-            {
-                continue;
-            }
+            var policyPath = ChromiumPolicyPaths[browser.Family];
 
             try
             {
                 using var policy = Registry.LocalMachine.CreateSubKey(policyPath);
                 if (policy is null)
+                {
+                    results.Add(new BrowserPolicyApplyResult(
+                        browser.Family,
+                        browser.ExecutablePath,
+                        browser.Version ?? "unknown",
+                        false,
+                        blocked.Count,
+                        allowed.Count,
+                        "registry-policy-key-unavailable"));
                     continue;
+                }
 
                 using var blocklist = policy.CreateSubKey("URLBlocklist");
                 using var allowlist = policy.CreateSubKey("URLAllowlist");
                 if (blocklist is null || allowlist is null)
+                {
+                    results.Add(new BrowserPolicyApplyResult(
+                        browser.Family,
+                        browser.ExecutablePath,
+                        browser.Version ?? "unknown",
+                        false,
+                        blocked.Count,
+                        allowed.Count,
+                        "registry-policy-subkey-unavailable"));
                     continue;
+                }
 
                 WritePatterns(blocklist, blocked);
                 WritePatterns(allowlist, allowed);
@@ -93,6 +126,15 @@ public sealed class WindowsNativeBrowserPolicyApplier
                     browser.Family,
                     blocked.Count,
                     allowed.Count);
+
+                results.Add(new BrowserPolicyApplyResult(
+                    browser.Family,
+                    browser.ExecutablePath,
+                    browser.Version ?? "unknown",
+                    true,
+                    blocked.Count,
+                    allowed.Count,
+                    null));
             }
             catch (Exception exception)
             {
@@ -100,8 +142,19 @@ public sealed class WindowsNativeBrowserPolicyApplier
                     exception,
                     "Não foi possível aplicar a política nativa ao browser {Browser}.",
                     browser.Family);
+
+                results.Add(new BrowserPolicyApplyResult(
+                    browser.Family,
+                    browser.ExecutablePath,
+                    browser.Version ?? "unknown",
+                    false,
+                    blocked.Count,
+                    allowed.Count,
+                    exception.GetType().Name));
             }
         }
+
+        return results;
     }
 
     private static HashSet<string> ReadRules(JsonElement policy, string name)
@@ -232,3 +285,13 @@ public sealed class WindowsNativeBrowserPolicyApplier
             policy.DeleteValue(staleName, false);
     }
 }
+
+
+public sealed record BrowserPolicyApplyResult(
+    string BrowserFamily,
+    string ExecutablePath,
+    string BrowserVersion,
+    bool Applied,
+    int BlockedCount,
+    int AllowedCount,
+    string? Error);
