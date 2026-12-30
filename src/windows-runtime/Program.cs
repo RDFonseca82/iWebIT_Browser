@@ -24,8 +24,11 @@ public static class Program
         builder.Services.AddSingleton<PolicyCacheStore>();
         builder.Services.AddSingleton<WindowsNativeBrowserPolicyApplier>();
         builder.Services.AddSingleton<iWebIT.WebControl.BrowserDiscovery.WindowsBrowserDiscovery>();
+        builder.Services.AddSingleton<HistoryCursorStore>();
+        builder.Services.AddSingleton<WindowsBrowserHistoryCollector>();
         builder.Services.AddHostedService<RuntimeWorker>();
         builder.Services.AddHostedService<TelemetryPipeWorker>();
+        builder.Services.AddHostedService<BrowserHistoryWorker>();
 
         using var host = builder.Build();
         var logger = host.Services.GetRequiredService<ILoggerFactory>()
