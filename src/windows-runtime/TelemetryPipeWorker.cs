@@ -56,8 +56,13 @@ public sealed class TelemetryPipeWorker : BackgroundService
 
             try
             {
+                _logger.LogInformation(
+                    "Ponte de telemetria local a aguardar ligação. Pipe={PipeName}.",
+                    PipeName);
                 await pipe.WaitForConnectionAsync(stoppingToken);
-                _logger.LogInformation("Ponte de telemetria local ligada.");
+                _logger.LogInformation(
+                    "Ponte de telemetria local ligada. Pipe={PipeName}.",
+                    PipeName);
 
                 using var reader = new StreamReader(pipe);
                 while (!stoppingToken.IsCancellationRequested &&
@@ -68,10 +73,15 @@ public sealed class TelemetryPipeWorker : BackgroundService
                     {
                         _queue.Enqueue(browserEvent);
                         _logger.LogInformation(
-                            "Evento de navegação aceite na fila local. Browser={BrowserFamily}, User={UserName}, Decision={Decision}, QueueCount={QueueCount}.",
+                            "Evento da extensão recebido. Type={EventType}, EventId={EventId}, Browser={BrowserFamily}, User={UserName}, Domain={Domain}, Decision={Decision}, ExtensionVersion={ExtensionVersion}, Reason={Reason}, QueueCount={QueueCount}.",
+                            browserEvent.Type,
+                            browserEvent.EventId,
                             browserEvent.BrowserFamily ?? "unknown",
                             browserEvent.UserName ?? "unknown",
+                            browserEvent.Domain ?? "(none)",
                             browserEvent.Decision ?? "unknown",
+                            browserEvent.ExtensionVersion ?? "unknown",
+                            browserEvent.Reason ?? "(none)",
                             _queue.Count);
 
                         if (_queue.Count >= BatchSize)
@@ -79,7 +89,10 @@ public sealed class TelemetryPipeWorker : BackgroundService
                     }
                     else
                     {
-                        _logger.LogWarning("Evento de telemetria local rejeitado.");
+                        var preview = line.Length > 512 ? line[..512] : line;
+                        _logger.LogWarning(
+                            "Evento de telemetria local rejeitado. Payload={Payload}",
+                            preview);
                     }
                 }
 
@@ -160,9 +173,10 @@ public sealed class TelemetryPipeWorker : BackgroundService
         try
         {
             _logger.LogInformation(
-                "Envio de telemetria iniciado: Events={EventCount}, DeviceId={DeviceId}.",
+                "Envio de telemetria iniciado: Events={EventCount}, DeviceId={DeviceId}, Types={EventTypes}.",
                 batch.Count,
-                state.DeviceId);
+                state.DeviceId,
+                string.Join(",", batch.Select(item => item.Type).Distinct(StringComparer.OrdinalIgnoreCase)));
 
             await _agentClient.SendEventsAsync(
                 state.DeviceId,
@@ -249,8 +263,11 @@ public sealed class TelemetryPipeWorker : BackgroundService
 
             return true;
         }
-        catch (JsonException)
+        catch (JsonException exception)
         {
+            _logger.LogWarning(
+                exception,
+                "Evento de telemetria local não contém JSON válido.");
             return false;
         }
     }
