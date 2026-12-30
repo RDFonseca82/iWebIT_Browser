@@ -9,7 +9,9 @@ O projeto não distribui um browser próprio nem substitui as atualizações de 
 - detetar browsers instalados, versões, canais e executáveis;
 - distinguir browsers apenas detetados de browsers efetivamente geridos;
 - aplicar políticas empresariais de URLs, domínios, categorias, downloads, extensões e funcionalidades;
-- recolher telemetria de navegação, bloqueios, downloads e tempo estimado de aba ativa;
+- recolher incrementalmente o histórico local dos browsers, incluindo domínio, utilizador, perfil, hora e tempo disponível;
+- enviar o histórico a cada cinco minutos sem duplicar visitas;
+- usar extensões apenas como componente opcional para telemetria em tempo real;
 - associar a atividade ao computador, utilizador e empresa corretos;
 - manter fila offline, reenvio com backoff e deduplicação;
 - sincronizar exclusivamente com `https://agent.iwebit.app`;
@@ -37,14 +39,15 @@ Deteção inicial:
 A deteção não significa que todas as políticas sejam suportadas. O portal deve mostrar claramente o estado de cada browser:
 
 - **Detetado** — executável encontrado, ainda sem gestão confirmada;
-- **Extensão necessária** — depende da extensão Web Control;
+- **Histórico Windows** — telemetria recolhida pelo serviço através das bases SQLite locais do browser;
+- **Extensão opcional** — pode acrescentar eventos em tempo real, mas não é necessária para o histórico;
 - **Candidato a política nativa** — pode usar políticas empresariais do browser;
 - **Gerido** — política e telemetria confirmadas;
 - **Telemetria desativada** — não existe recolha permitida.
 
 ## Segurança e privacidade
 
-Por defeito, a telemetria guarda apenas o domínio. Caminho completo, query string e título dependem de ativação explícita e retenção configurada pela empresa.
+Por defeito, a recolha Windows envia o domínio e os metadados mínimos da visita. O serviço não envia o conteúdo da página. Caminho completo, query string e título não são persistidos pelo contrato atual do Agent API.
 
 O agente não deve recolher:
 
@@ -86,7 +89,8 @@ Os agentes Windows existentes, os seus heartbeats e os seus scripts permanecem s
 ## Atualizações
 
 - as atualizações de segurança dos browsers permanecem sob responsabilidade dos canais oficiais de cada fornecedor;
-- o MSI do Web Control e as extensões são atualizados pelo canal iWebIT;
+- o MSI do Web Control é atualizado pelo canal iWebIT;
+- as extensões são opcionais e, quando usadas, podem ser instaladas manualmente pelo portal;
 - nenhum pacote é instalado sem validação de origem, hash e assinatura;
 - um update com falha de integridade ou health check deve fazer rollback;
 - a instalação deve ficar bloqueada sem enrollment IDSync válido.
