@@ -61,7 +61,7 @@ public sealed class WindowsCategoryHostsBlocker
                   Environment.NewLine + EndMarker + Environment.NewLine;
 
             if (!string.Equals(current, updated, StringComparison.Ordinal))
-                File.WriteAllText(updated is null ? hostsPath : hostsPath, updated);
+                File.WriteAllText(hostsPath, updated);
 
             _logger.LogInformation(
                 "Bloqueio de categorias no hosts atualizado: Hosts={HostCount}, Allowlist={AllowedCount}, Path={HostsPath}.",
