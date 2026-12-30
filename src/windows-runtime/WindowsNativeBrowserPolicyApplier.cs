@@ -278,20 +278,28 @@ public sealed class WindowsNativeBrowserPolicyApplier
             yield break;
         }
 
-        // Chromium uses [*.]domain for the domain and all its subdomains.
-        // A bare administrator entry such as www.booking.com is therefore
-        // normalized to [*.]booking.com, without an invalid partial '*'.
+        // Edge and Chromium accept the simple domain form (for example
+        // booking.com) for URLBlocklist. Avoid wildcard syntax in the
+        // registry because Edge reports it as an invalid policy.
         var separator = rule.IndexOf('/');
         var host = separator < 0 ? rule : rule[..separator];
         var path = separator < 0 ? string.Empty : rule[separator..];
+        var originalHost = host;
 
         if (host.StartsWith("*.", StringComparison.Ordinal))
             host = host[2..];
-
-        if (host.StartsWith("www.", StringComparison.OrdinalIgnoreCase))
+        if (host.StartsWith("[*.]", StringComparison.Ordinal))
             host = host[4..];
 
-        yield return $"[*.]{host}{path}";
+        var baseHost = host.StartsWith("www.", StringComparison.OrdinalIgnoreCase)
+            ? host[4..]
+            : host;
+        var normalizedPath = path is "/*" ? string.Empty : path;
+
+        yield return $"{baseHost}{normalizedPath}";
+
+        if (!string.Equals(originalHost, baseHost, StringComparison.OrdinalIgnoreCase))
+            yield return $"{originalHost}{normalizedPath}";
     }
 
     private static void WritePatterns(RegistryKey policy, IEnumerable<string> values)
