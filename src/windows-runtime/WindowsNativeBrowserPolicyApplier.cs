@@ -250,10 +250,26 @@ public sealed class WindowsNativeBrowserPolicyApplier
         if (rule.Length == 0)
             return rule;
 
+        // Chromium URLBlocklist/URLAllowlist entries use URL patterns.
+        // Keep explicit schemes untouched and make administrator-friendly
+        // domain entries match every path over HTTP and HTTPS.
         if (rule.Contains("://", StringComparison.Ordinal))
             return rule;
 
-        return rule;
+        if (rule.StartsWith("*.", StringComparison.Ordinal))
+        {
+            return rule.Contains('/', StringComparison.Ordinal)
+                ? $"*://{rule}"
+                : $"*://{rule}/*";
+        }
+
+        var separator = rule.IndexOf('/');
+        if (separator < 0)
+            return $"*://{rule}/*";
+
+        var host = rule[..separator];
+        var path = rule[separator..];
+        return $"*://{host}{path}";
     }
 
     private static void WritePatterns(RegistryKey policy, IEnumerable<string> values)
