@@ -39,7 +39,7 @@ As atualizações de segurança dos browsers continuam a ser feitas pelos canais
 
 ## Telemetria e privacidade
 
-O modo predefinido regista apenas o domínio e os metadados necessários à segurança. Caminho completo, query string e título só podem ser ativados por política empresarial explícita e devem respeitar a retenção configurada.
+O modo predefinido lê os históricos locais em intervalos de cinco minutos e regista apenas o domínio, browser, perfil, utilizador, hostname, hora e tempo disponível no registo do browser. O Agent API atual não persiste caminho completo, query string ou título. Navegação privada/incógnita não é recolhida.
 
 ## Reportar vulnerabilidades
 
