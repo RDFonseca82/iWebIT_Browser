@@ -278,23 +278,20 @@ public sealed class WindowsNativeBrowserPolicyApplier
             yield break;
         }
 
-        // The native Chromium policy accepts the simple domain format, but
-        // the explicit URL pattern is more consistent across Chrome and Edge.
+        // Chromium uses [*.]domain for the domain and all its subdomains.
+        // A bare administrator entry such as www.booking.com is therefore
+        // normalized to [*.]booking.com, without an invalid partial '*'.
         var separator = rule.IndexOf('/');
         var host = separator < 0 ? rule : rule[..separator];
-        var path = separator < 0 ? "/*" : rule[separator..];
+        var path = separator < 0 ? string.Empty : rule[separator..];
 
         if (host.StartsWith("*.", StringComparison.Ordinal))
-        {
-            yield return $"*://{host}{(path == "/*" ? "/*" : path)}";
-            yield break;
-        }
+            host = host[2..];
 
-        var baseHost = host.StartsWith("www.", StringComparison.OrdinalIgnoreCase)
-            ? host[4..]
-            : host;
+        if (host.StartsWith("www.", StringComparison.OrdinalIgnoreCase))
+            host = host[4..];
 
-        yield return $"*://*.{baseHost}{path}";
+        yield return $"[*.]{host}{path}";
     }
 
     private static void WritePatterns(RegistryKey policy, IEnumerable<string> values)
