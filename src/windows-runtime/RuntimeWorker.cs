@@ -1,5 +1,7 @@
 using iWebIT.WebControl.AgentClient;
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using AgentApiClient = iWebIT.WebControl.AgentClient.AgentClient;
 using iWebIT.WebControl.WindowsEnrollment;
 using iWebIT.WebControl.BrowserDiscovery;
@@ -123,8 +125,9 @@ public sealed class RuntimeWorker : BackgroundService
                 "Descoberta concluída: Browsers={BrowserCount}, Families={Families}.",
                 discovery.Browsers.Count,
                 string.Join(",", discovery.Browsers.Select(browser => browser.Family).Distinct()));
-            await _policyApplier.ApplyAsync(response.Policy, discovery, cancellationToken);
-            _logger.LogInformation("Políticas nativas aplicadas aos browsers detetados.");
+            var policyResults = await _policyApplier.ApplyAsync(response.Policy, discovery, cancellationToken);
+            _logger.LogInformation("Políticas nativas aplicadas aos browsers detetados. Results={ResultCount}.", policyResults.Count);
+            await ReportPolicyApplicationBestEffortAsync(state, response.PolicyVersion, policyResults, cancellationToken);
 
             var managedPolicy = BrowserPolicyMapper.ToManagedPolicy(
                 document,
@@ -166,6 +169,102 @@ public sealed class RuntimeWorker : BackgroundService
             await ReportInventoryBestEffortAsync(state, state.PolicyVersion, cancellationToken);
             return FailureRetry;
         }
+    }
+
+    private async Task ReportPolicyApplicationBestEffortAsync(
+        EnrollmentState state,
+        int policyVersion,
+        IReadOnlyCollection<BrowserPolicyApplyResult> results,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await ReportPolicyApplicationAsync(state, policyVersion, results, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(
+                exception,
+                "Não foi possível enviar o estado de aplicação da política.");
+        }
+    }
+
+    private async Task ReportPolicyApplicationAsync(
+        EnrollmentState state,
+        int policyVersion,
+        IReadOnlyCollection<BrowserPolicyApplyResult> results,
+        CancellationToken cancellationToken)
+    {
+        if (results.Count == 0)
+        {
+            _logger.LogInformation(
+                "Nenhum browser suportado para aplicação de política nativa.");
+            return;
+        }
+
+        var occurredAt = DateTimeOffset.UtcNow;
+        var events = results
+            .Select(result => new BrowserEvent(
+                EventId: CreatePolicyEventId(state.DeviceId, policyVersion, result),
+                Type: result.Applied ? "policy_applied" : "policy_apply_error",
+                OccurredAt: occurredAt,
+                Domain: null,
+                Decision: result.Applied ? "applied" : "error",
+                PolicyVersion: policyVersion,
+                BrowserVersion: result.BrowserVersion,
+                UserName: null,
+                BrowserFamily: result.BrowserFamily,
+                BrowserEngine: "chromium",
+                BrowserChannel: null,
+                ExecutablePath: result.ExecutablePath,
+                CanApplyPolicies: true,
+                CanCollectTelemetry: true,
+                ManagementMode: "history-agent",
+                PolicyAdapter: "chromium-policy",
+                TelemetrySource: "native-policy",
+                Reason: result.Applied
+                    ? $"blocked={result.BlockedCount};allowed={result.AllowedCount}"
+                    : result.Error ?? "policy-application-failed",
+                Hostname: WindowsSessionUsers.DnsHostName))
+            .ToArray();
+
+        await _agentClient.SendEventsAsync(
+            state.DeviceId,
+            state.SyncToken,
+            events,
+            cancellationToken);
+
+        _logger.LogInformation(
+            "Estado de política enviado: Events={EventCount}, Applied={AppliedCount}, Errors={ErrorCount}.",
+            events.Length,
+            events.Count(item => item.Decision == "applied"),
+            events.Count(item => item.Decision == "error"));
+    }
+
+    private static string CreatePolicyEventId(
+        string deviceId,
+        int policyVersion,
+        BrowserPolicyApplyResult result)
+    {
+        var material = string.Join("|", new[]
+        {
+            "policy",
+            deviceId,
+            WindowsSessionUsers.DnsHostName,
+            result.BrowserFamily,
+            result.ExecutablePath,
+            policyVersion.ToString(),
+            result.Applied ? "applied" : "error",
+            result.Error ?? string.Empty,
+        });
+
+        return Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(material)))
+            .ToLowerInvariant();
     }
 
     private async Task ReportInventoryBestEffortAsync(
