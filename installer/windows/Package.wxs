@@ -29,43 +29,7 @@
 
     <Feature Id="WebControlFeature" Title="iWebIT Web Control" Level="1">
       <ComponentRef Id="WebControlRuntimeComponent" />
-      <ComponentRef Id="WebControlManagedBrowserComponent" />
     </Feature>
-
-    <Component Id="WebControlManagedBrowserComponent" Directory="WEBCONTROLFOLDER" Guid="*" Bitness="always64">
-      <File
-          Id="WebControlNativeHostExe"
-          Source="$(var.NativeHostPublishDir)\iWebIT.WebControl.NativeHost.exe"
-          KeyPath="yes" />
-      <File
-          Id="WebControlNativeHostManifest"
-          Source="$(var.NativeHostPublishDir)\com.iwebit.webcontrol.json" />
-
-      <RegistryKey Root="HKLM" Key="SOFTWARE\Google\Chrome\NativeMessagingHosts\com.iwebit.webcontrol">
-        <RegistryValue Type="string" Value="[#WebControlNativeHostManifest]" />
-      </RegistryKey>
-      <RegistryKey Root="HKLM" Key="SOFTWARE\Microsoft\Edge\NativeMessagingHosts\com.iwebit.webcontrol">
-        <RegistryValue Type="string" Value="[#WebControlNativeHostManifest]" />
-      </RegistryKey>
-      <RegistryKey Root="HKLM" Key="SOFTWARE\Mozilla\NativeMessagingHosts\com.iwebit.webcontrol">
-        <RegistryValue Type="string" Value="[#WebControlNativeHostManifest]" />
-      </RegistryKey>
-
-      <!-- Manual extension mode: remove the previous self-hosted force-install policies.
-           The service and Native Messaging hosts remain installed. -->
-      <RemoveRegistryValue
-          Root="HKLM"
-          Key="SOFTWARE\Policies\Google\Chrome\ExtensionSettings"
-          Name="pglffajoflcklgihjckegkbmahfieclh" />
-      <RemoveRegistryValue
-          Root="HKLM"
-          Key="SOFTWARE\Policies\Microsoft\Edge\ExtensionSettings"
-          Name="pglffajoflcklgihjckegkbmahfieclh" />
-      <RemoveRegistryValue
-          Root="HKLM"
-          Key="SOFTWARE\Policies\Mozilla\Firefox\ExtensionSettings"
-          Name="web-control@iwebit.app" />
-    </Component>
 
     <Component Id="WebControlRuntimeComponent" Directory="WEBCONTROLFOLDER" Guid="*" Bitness="always64">
       <File
