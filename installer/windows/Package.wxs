@@ -71,7 +71,7 @@
           <Publish Event="SpawnDialog" Value="CancelDlg" Condition="1" />
         </Control>
       </Dialog>
-      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="IdSyncDlg" Condition="NOT Installed AND IDSYNC" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="IdSyncDlg" Condition="NOT Installed AND NOT IDSYNC" />
       <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Condition="Installed OR IDSYNC" />
     </UI>
 
