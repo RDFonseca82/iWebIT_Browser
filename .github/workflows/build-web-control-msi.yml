@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Versão semântica do Web Control (ex.: 0.1.31)"
+        description: "Versão semântica do Web Control (ex.: 0.1.32)"
         required: true
-        default: "0.1.31"
+        default: "0.1.32"
         type: string
   push:
     branches:
@@ -45,7 +45,7 @@ jobs:
             $version = if ($env:REF_NAME -match '^web-control-v') {
               $env:REF_NAME -replace '^web-control-v', ''
             } else {
-              '0.1.31'
+              '0.1.32'
             }
           }
           if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
@@ -53,16 +53,6 @@ jobs:
           }
           "version=$version" >> $env:GITHUB_OUTPUT
           "WEB_CONTROL_VERSION=$version" >> $env:GITHUB_ENV
-
-      - name: Package managed browser extensions
-        shell: pwsh
-        env:
-          WEB_CONTROL_EXTENSION_PRIVATE_KEY: ${{ secrets.WEB_CONTROL_EXTENSION_PRIVATE_KEY }}
-        run: |
-          if ([string]::IsNullOrWhiteSpace($env:WEB_CONTROL_EXTENSION_PRIVATE_KEY)) {
-            throw "O secret WEB_CONTROL_EXTENSION_PRIVATE_KEY não está configurado."
-          }
-          & "$env:GITHUB_WORKSPACE\tools\package-web-control-extensions.ps1" -Version "$env:WEB_CONTROL_VERSION" -PrivateKeyPem "$env:WEB_CONTROL_EXTENSION_PRIVATE_KEY" -OutputDirectory "$env:RUNNER_TEMP\web-control\extensions"
 
       - name: Publish enrollment bootstrapper
         shell: pwsh
@@ -72,15 +62,9 @@ jobs:
         shell: pwsh
         run: dotnet publish src/windows-runtime/IWebIT.SecureBrowser.WindowsRuntime.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:Version="$env:WEB_CONTROL_VERSION" --output "$env:RUNNER_TEMP\web-control\runtime"
 
-      - name: Publish native messaging host
-        shell: pwsh
-        run: |
-          dotnet publish src/native-host/iWebIT.WebControl.NativeHost.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true --output "$env:RUNNER_TEMP\web-control\native-host"
-          Copy-Item -LiteralPath "$env:GITHUB_WORKSPACE\src\native-host\com.iwebit.webcontrol.json" -Destination "$env:RUNNER_TEMP\web-control\native-host\com.iwebit.webcontrol.json" -Force
-
       - name: Build MSI
         shell: pwsh
-        run: dotnet build installer/windows/IWebIT.WebControl.wixproj --configuration Release -p:ProductVersion="$env:WEB_CONTROL_VERSION" -p:RuntimePublishDir="$env:RUNNER_TEMP\web-control\runtime" -p:BootstrapperPublishDir="$env:RUNNER_TEMP\web-control\bootstrapper" -p:NativeHostPublishDir="$env:RUNNER_TEMP\web-control\native-host"
+        run: dotnet build installer/windows/IWebIT.WebControl.wixproj --configuration Release -p:ProductVersion="$env:WEB_CONTROL_VERSION" -p:RuntimePublishDir="$env:RUNNER_TEMP\web-control\runtime" -p:BootstrapperPublishDir="$env:RUNNER_TEMP\web-control\bootstrapper"
 
       - name: Collect packages and hashes
         shell: pwsh
@@ -96,9 +80,6 @@ jobs:
           $bootstrapperTarget = Join-Path $output "iWebIT.WebControl.Bootstrapper.$env:WEB_CONTROL_VERSION.x64.exe"
           Copy-Item -LiteralPath $msi.FullName -Destination $msiTarget -Force
           Copy-Item -LiteralPath $bootstrapper.FullName -Destination $bootstrapperTarget -Force
-          Copy-Item -LiteralPath (Join-Path $root "extensions\iwebit-webcontrol-chromium.crx") -Destination (Join-Path $output "iwebit-webcontrol-chromium.crx") -Force
-          Copy-Item -LiteralPath (Join-Path $root "extensions\iwebit-webcontrol-firefox.xpi") -Destination (Join-Path $output "iwebit-webcontrol-firefox.xpi") -Force
-          Copy-Item -LiteralPath (Join-Path $root "extensions\updates.xml") -Destination (Join-Path $output "updates.xml") -Force
           @(
             "$(Get-FileHash -Algorithm SHA256 $msiTarget | Select-Object -ExpandProperty Hash)  $(Split-Path $msiTarget -Leaf)",
             "$(Get-FileHash -Algorithm SHA256 $bootstrapperTarget | Select-Object -ExpandProperty Hash)  $(Split-Path $bootstrapperTarget -Leaf)"
@@ -121,6 +102,3 @@ jobs:
             artifacts/iWebIT.WebControl.${{ steps.version.outputs.version }}.x64.msi
             artifacts/iWebIT.WebControl.Bootstrapper.${{ steps.version.outputs.version }}.x64.exe
             artifacts/SHA256SUMS.txt
-            artifacts/iwebit-webcontrol-chromium.crx
-            artifacts/iwebit-webcontrol-firefox.xpi
-            artifacts/updates.xml
