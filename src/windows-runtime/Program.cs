@@ -84,7 +84,7 @@ public static class Program
                 architecture,
                 CreateInstallationId(architecture));
 
-            using var client = new AgentApiClient();
+            var client = new AgentApiClient();
             var result = await client.EnrollAsync(request);
             if (string.IsNullOrWhiteSpace(result.CompanyId) ||
                 string.IsNullOrWhiteSpace(result.DeviceId) ||
