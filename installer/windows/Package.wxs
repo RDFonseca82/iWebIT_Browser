@@ -55,12 +55,12 @@
     </Component>
 
     <Binary
-        Id="WebControlBootstrapperBinary"
-        SourceFile="$(var.BootstrapperPublishDir)\iWebIT.WebControl.WindowsBootstrapper.exe" />
+        Id="WebControlRuntimeBinary"
+        SourceFile="$(var.RuntimePublishDir)\iWebIT.WebControl.WindowsRuntime.exe" />
 
     <CustomAction
         Id="EnrollWebControl"
-        BinaryRef="WebControlBootstrapperBinary"
+        BinaryRef="WebControlRuntimeBinary"
         ExeCommand="enroll --idsync &quot;[IDSYNC]&quot; --ui-level [UILevel]"
         Execute="deferred"
         Impersonate="no"
