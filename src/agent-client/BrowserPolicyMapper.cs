@@ -36,7 +36,7 @@ public static class BrowserPolicyMapper
         {
             managed["IncognitoModeAvailability"] = policy.IncognitoMode.ToLowerInvariant() switch
             {
-                "allowed" => 0,
+                "allowed" or "enabled" => 0,
                 "disabled" => 1,
                 "forced" => 2,
                 _ => throw Unsupported("incognitoMode", policy.IncognitoMode)
@@ -47,7 +47,7 @@ public static class BrowserPolicyMapper
         {
             managed["BrowserGuestModeEnabled"] = policy.GuestMode.ToLowerInvariant() switch
             {
-                "allowed" => true,
+                "allowed" or "enabled" => true,
                 "disabled" => false,
                 _ => throw Unsupported("guestMode", policy.GuestMode)
             };
@@ -57,7 +57,7 @@ public static class BrowserPolicyMapper
         {
             managed["DeveloperToolsAvailability"] = policy.DevTools.ToLowerInvariant() switch
             {
-                "allowed" => 1,
+                "allowed" or "enabled" => 1,
                 "disabled" => 2,
                 _ => throw Unsupported("devTools", policy.DevTools)
             };
