@@ -18,7 +18,18 @@ public sealed class WindowsNativeBrowserPolicyApplier
             ["adult"] = "https://raw.githubusercontent.com/StevenBlack/hosts/master/extensions/porn/sinfonietta/hosts",
             ["social"] = "https://raw.githubusercontent.com/StevenBlack/hosts/master/extensions/social/sinfonietta/hosts",
             ["gambling"] = "https://raw.githubusercontent.com/StevenBlack/hosts/master/extensions/gambling/sinfonietta/hosts",
-            ["malware"] = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt"
+            ["malware"] = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt",
+            ["fakenews"] = "https://raw.githubusercontent.com/StevenBlack/hosts/master/extensions/fakenews/hosts",
+            ["ads"] = "https://raw.githubusercontent.com/ShadowWhisperer/BlockLists/master/Lists/Ads",
+            ["tracking"] = "https://raw.githubusercontent.com/ShadowWhisperer/BlockLists/master/Lists/Tracking",
+            ["piracy"] = "https://raw.githubusercontent.com/blocklistproject/Lists/main/piracy.txt",
+            ["torrent"] = "https://raw.githubusercontent.com/blocklistproject/Lists/main/torrent.txt",
+            ["scam"] = "https://raw.githubusercontent.com/blocklistproject/Lists/main/scam.txt",
+            ["cryptocurrency"] = "https://raw.githubusercontent.com/ShadowWhisperer/BlockLists/master/Lists/Cryptocurrency",
+            ["drugs"] = "https://raw.githubusercontent.com/blocklistproject/Lists/main/drugs.txt",
+            ["dating"] = "https://raw.githubusercontent.com/ShadowWhisperer/BlockLists/master/Lists/Dating",
+            ["shock"] = "https://raw.githubusercontent.com/ShadowWhisperer/BlockLists/master/Lists/Shock",
+            ["vaping"] = "https://raw.githubusercontent.com/blocklistproject/Lists/main/vaping.txt"
         };
 
     private static readonly IReadOnlyDictionary<string, string> ChromiumPolicyPaths =
@@ -166,7 +177,7 @@ public sealed class WindowsNativeBrowserPolicyApplier
         foreach (var item in value.EnumerateArray())
         {
             if (item.ValueKind == JsonValueKind.String)
-                rules.Add(ToBrowserPattern(item.GetString() ?? string.Empty));
+                AddBrowserPatterns(rules, item.GetString() ?? string.Empty);
         }
 
         return rules;
@@ -199,7 +210,7 @@ public sealed class WindowsNativeBrowserPolicyApplier
             foreach (var domain in domains.EnumerateArray())
             {
                 if (domain.ValueKind == JsonValueKind.String)
-                    result.Add(ToBrowserPattern(domain.GetString() ?? string.Empty));
+                    AddBrowserPatterns(result, domain.GetString() ?? string.Empty);
             }
         }
 
@@ -237,39 +248,48 @@ public sealed class WindowsNativeBrowserPolicyApplier
                 !domain.Contains('/') &&
                 !domain.Equals("localhost", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add(ToBrowserPattern(domain));
+                AddBrowserPatterns(result, domain);
             }
         }
 
         return result;
     }
 
-    private static string ToBrowserPattern(string value)
+    private static void AddBrowserPatterns(HashSet<string> rules, string value)
+    {
+        foreach (var pattern in ToBrowserPatterns(value))
+            rules.Add(pattern);
+    }
+
+    private static IEnumerable<string> ToBrowserPatterns(string value)
     {
         var rule = value.Trim();
         if (rule.Length == 0)
-            return rule;
+            yield break;
 
-        // Chromium URLBlocklist/URLAllowlist entries use URL patterns.
-        // Keep explicit schemes untouched and make administrator-friendly
-        // domain entries match every path over HTTP and HTTPS.
         if (rule.Contains("://", StringComparison.Ordinal))
-            return rule;
-
-        if (rule.StartsWith("*.", StringComparison.Ordinal))
         {
-            return rule.Contains('/', StringComparison.Ordinal)
-                ? $"*://{rule}"
-                : $"*://{rule}/*";
+            yield return rule;
+            yield break;
         }
 
+        // The native Chromium policy accepts the simple domain format, but
+        // the explicit URL pattern is more consistent across Chrome and Edge.
         var separator = rule.IndexOf('/');
-        if (separator < 0)
-            return $"*://{rule}/*";
+        var host = separator < 0 ? rule : rule[..separator];
+        var path = separator < 0 ? "/*" : rule[separator..];
 
-        var host = rule[..separator];
-        var path = rule[separator..];
-        return $"*://{host}{path}";
+        if (host.StartsWith("*.", StringComparison.Ordinal))
+        {
+            yield return $"*://{host}{(path == "/*" ? "/*" : path)}";
+            yield break;
+        }
+
+        var baseHost = host.StartsWith("www.", StringComparison.OrdinalIgnoreCase)
+            ? host[4..]
+            : host;
+
+        yield return $"*://*.{baseHost}{path}";
     }
 
     private static void WritePatterns(RegistryKey policy, IEnumerable<string> values)
