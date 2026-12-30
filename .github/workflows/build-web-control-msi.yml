@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Versão semântica do Web Control (ex.: 0.1.37)"
+        description: "Versão semântica do Web Control (ex.: 0.1.38)"
         required: true
-        default: "0.1.37"
+        default: "0.1.38"
         type: string
   push:
     branches:
@@ -45,7 +45,7 @@ jobs:
             $version = if ($env:REF_NAME -match '^web-control-v') {
               $env:REF_NAME -replace '^web-control-v', ''
             } else {
-              '0.1.37'
+              '0.1.38'
             }
           }
           if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
@@ -73,7 +73,7 @@ jobs:
           $msiTarget = Join-Path $output "iWebIT.WebControl.$env:WEB_CONTROL_VERSION.x64.msi"
           Copy-Item -LiteralPath $msi.FullName -Destination $msiTarget -Force
           @(
-            "$(Get-FileHash -Algorithm SHA256 $msiTarget | Select-Object -ExpandProperty Hash)  $(Split-Path $msiTarget -Leaf)",
+            "$(Get-FileHash -Algorithm SHA256 $msiTarget | Select-Object -ExpandProperty Hash)  $(Split-Path $msiTarget -Leaf)"
           ) | Set-Content -LiteralPath (Join-Path $output "SHA256SUMS.txt") -Encoding ascii
 
       - name: Upload unsigned validation artifact
