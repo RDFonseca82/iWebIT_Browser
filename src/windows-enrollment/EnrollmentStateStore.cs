@@ -44,66 +44,117 @@ public sealed class EnrollmentStateStore
             throw new ArgumentException("O estado de enrollment não contém credenciais válidas.", nameof(state));
         }
 
-        var plaintext = JsonSerializer.SerializeToUtf8Bytes(state, JsonOptions);
+        using var mutex = AcquireMutex();
         try
         {
-            var protectedBytes = ProtectedData.Protect(
-                plaintext,
-                Entropy,
-                DataProtectionScope.LocalMachine);
-
-            var directory = Path.GetDirectoryName(StatePath);
-            if (string.IsNullOrWhiteSpace(directory))
-                throw new InvalidOperationException("Caminho de enrollment inválido.");
-
-            Directory.CreateDirectory(directory);
-            File.WriteAllBytes(StatePath, protectedBytes);
-            CryptographicOperations.ZeroMemory(protectedBytes);
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(plaintext);
-        }
-    }
-
-    public EnrollmentState? Load()
-    {
-        if (!File.Exists(StatePath))
-            return null;
-
-        var protectedBytes = File.ReadAllBytes(StatePath);
-        try
-        {
-            var plaintext = ProtectedData.Unprotect(
-                protectedBytes,
-                Entropy,
-                DataProtectionScope.LocalMachine);
-
+            var plaintext = JsonSerializer.SerializeToUtf8Bytes(state, JsonOptions);
             try
             {
-                return JsonSerializer.Deserialize<EnrollmentState>(plaintext, JsonOptions)
-                    ?? throw new InvalidDataException("Estado de enrollment vazio.");
+                var protectedBytes = ProtectedData.Protect(
+                    plaintext,
+                    Entropy,
+                    DataProtectionScope.LocalMachine);
+
+                var directory = Path.GetDirectoryName(StatePath);
+                if (string.IsNullOrWhiteSpace(directory))
+                    throw new InvalidOperationException("Caminho de enrollment inválido.");
+
+                Directory.CreateDirectory(directory);
+                File.WriteAllBytes(StatePath, protectedBytes);
+                CryptographicOperations.ZeroMemory(protectedBytes);
             }
             finally
             {
                 CryptographicOperations.ZeroMemory(plaintext);
             }
         }
-        catch (CryptographicException exception)
+        finally
         {
-            throw new InvalidDataException(
-                "O estado de enrollment não pode ser validado pelo Windows.",
-                exception);
+            mutex.ReleaseMutex();
+        }
+    }
+
+    public EnrollmentState? Load()
+    {
+        using var mutex = AcquireMutex();
+        try
+        {
+            if (!File.Exists(StatePath))
+                return null;
+
+            var protectedBytes = File.ReadAllBytes(StatePath);
+            try
+            {
+                var plaintext = ProtectedData.Unprotect(
+                    protectedBytes,
+                    Entropy,
+                    DataProtectionScope.LocalMachine);
+
+                try
+                {
+                    return JsonSerializer.Deserialize<EnrollmentState>(plaintext, JsonOptions)
+                        ?? throw new InvalidDataException("Estado de enrollment vazio.");
+                }
+                finally
+                {
+                    CryptographicOperations.ZeroMemory(plaintext);
+                }
+            }
+            catch (CryptographicException exception)
+            {
+                throw new InvalidDataException(
+                    "O estado de enrollment não pode ser validado pelo Windows.",
+                    exception);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(protectedBytes);
+            }
         }
         finally
         {
-            CryptographicOperations.ZeroMemory(protectedBytes);
+            mutex.ReleaseMutex();
         }
     }
 
     public void Delete()
     {
-        if (File.Exists(StatePath))
-            File.Delete(StatePath);
+        using var mutex = AcquireMutex();
+        try
+        {
+            if (File.Exists(StatePath))
+                File.Delete(StatePath);
+        }
+        finally
+        {
+            mutex.ReleaseMutex();
+        }
+    }
+
+    private Mutex AcquireMutex()
+    {
+        var key = Convert.ToHexString(SHA256.HashData(
+            Encoding.UTF8.GetBytes(Path.GetFullPath(StatePath))));
+        var mutex = new Mutex(false, $@"Global\iWebIT.WebControl.Enrollment.{key}");
+
+        try
+        {
+            try
+            {
+                if (!mutex.WaitOne(TimeSpan.FromSeconds(30)))
+                    throw new IOException("Tempo excedido ao aguardar o estado de enrollment.");
+            }
+            catch (AbandonedMutexException)
+            {
+                // The previous writer exited. The mutex is acquired by this thread.
+            }
+
+            return mutex;
+        }
+        catch
+        {
+            mutex.Dispose();
+            throw;
+        }
     }
 }
