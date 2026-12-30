@@ -43,10 +43,10 @@ public sealed record PolicyValidationResult(
 public static class PolicyValidator
 {
     private static readonly HashSet<string> IncognitoModes =
-        new(StringComparer.OrdinalIgnoreCase) { "allowed", "disabled", "forced" };
+        new(StringComparer.OrdinalIgnoreCase) { "allowed", "enabled", "disabled", "forced" };
 
     private static readonly HashSet<string> GuestModes =
-        new(StringComparer.OrdinalIgnoreCase) { "allowed", "disabled" };
+        new(StringComparer.OrdinalIgnoreCase) { "allowed", "enabled", "disabled" };
 
     private static readonly HashSet<string> DevToolsModes =
         new(StringComparer.OrdinalIgnoreCase) { "allowed", "disabled" };
