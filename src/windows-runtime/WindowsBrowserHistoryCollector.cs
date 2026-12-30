@@ -154,7 +154,7 @@ public sealed class WindowsBrowserHistoryCollector
                         "navigation_committed",
                         occurredAt,
                         domain,
-                        "unknown",
+                        "observed",
                         policyVersion,
                         browserVersions.GetValueOrDefault(profile.Family, "unknown"),
                         profile.UserName,
