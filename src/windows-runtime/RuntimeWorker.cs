@@ -207,6 +207,12 @@ public sealed class RuntimeWorker : BackgroundService
         }
 
         var occurredAt = DateTimeOffset.UtcNow;
+        var statusUserName = WindowsSessionUsers.GetActiveUserNames().FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(statusUserName))
+            statusUserName = Environment.UserName;
+        if (string.IsNullOrWhiteSpace(statusUserName))
+            statusUserName = WindowsSessionUsers.DnsHostName + "$";
+
         var events = results
             .Select(result => new BrowserEvent(
                 EventId: CreatePolicyEventId(state.DeviceId, policyVersion, result),
@@ -216,7 +222,7 @@ public sealed class RuntimeWorker : BackgroundService
                 Decision: result.Applied ? "applied" : "error",
                 PolicyVersion: policyVersion,
                 BrowserVersion: result.BrowserVersion,
-                UserName: null,
+                UserName: statusUserName,
                 BrowserFamily: result.BrowserFamily,
                 BrowserEngine: "chromium",
                 BrowserChannel: null,
