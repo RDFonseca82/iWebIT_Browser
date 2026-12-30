@@ -10,16 +10,8 @@
     <MajorUpgrade DowngradeErrorMessage="Já está instalada uma versão mais recente do iWebIT Web Control." />
     <MediaTemplate EmbedCab="yes" />
 
-    <Property Id="IWEBITENROLLED">
-      <RegistrySearch
-          Id="IWebITWebControlEnrollment"
-          Root="HKLM"
-          Key="SOFTWARE\iWebIT\Web Control"
-          Name="Enrolled"
-          Type="raw" />
-    </Property>
-
     <Property Id="IDSYNC" Secure="yes" Hidden="yes" />
+    <Condition Message="Introduza um IDSync válido da empresa para instalar o iWebIT Web Control.">Installed OR IDSYNC</Condition>
 
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="iWebIT">
@@ -79,8 +71,8 @@
           <Publish Event="SpawnDialog" Value="CancelDlg" Condition="1" />
         </Control>
       </Dialog>
-      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="IdSyncDlg" Condition="NOT Installed AND IWEBITENROLLED &lt;&gt; &quot;1&quot;" />
-      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Condition="Installed OR IWEBITENROLLED = &quot;1&quot;" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="IdSyncDlg" Condition="NOT Installed AND IDSYNC" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Condition="Installed OR IDSYNC" />
     </UI>
 
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
@@ -89,7 +81,7 @@
       <Custom
           Action="EnrollWebControl"
           After="InstallServices"
-          Condition="NOT Installed AND IWEBITENROLLED &lt;&gt; &quot;1&quot;" />
+          Condition="NOT Installed AND IDSYNC" />
     </InstallExecuteSequence>
 
   </Package>
