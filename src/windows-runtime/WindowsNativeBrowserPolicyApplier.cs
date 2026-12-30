@@ -101,7 +101,10 @@ public sealed class WindowsNativeBrowserPolicyApplier
 
             try
             {
-                using var policy = Registry.LocalMachine.CreateSubKey(policyPath);
+                using var baseKey = RegistryKey.OpenBaseKey(
+                    RegistryHive.LocalMachine,
+                    RegistryView.Registry64);
+                using var policy = baseKey.CreateSubKey(policyPath);
                 if (policy is null)
                 {
                     results.Add(new BrowserPolicyApplyResult(
@@ -133,10 +136,12 @@ public sealed class WindowsNativeBrowserPolicyApplier
                 WritePatterns(blocklist, blocked);
                 WritePatterns(allowlist, allowed);
                 _logger.LogInformation(
-                    "Política nativa aplicada a {Browser}: {BlockedCount} bloqueios e {AllowedCount} exceções.",
+                    "Política nativa aplicada a {Browser}: {BlockedCount} bloqueios e {AllowedCount} exceções. RegistryEntries={RegistryEntries}; Amostra={PatternSample}",
                     browser.Family,
                     blocked.Count,
-                    allowed.Count);
+                    allowed.Count,
+                    blocklist.GetValueNames().Length,
+                    string.Join(" | ", blocked.Take(3)));
 
                 results.Add(new BrowserPolicyApplyResult(
                     browser.Family,
