@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
+using Microsoft.Win32;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
@@ -118,6 +119,7 @@ public sealed class WindowsBrowserHistoryCollector
                 StringComparer.OrdinalIgnoreCase);
 
         var events = new List<BrowserEvent>();
+        var currentBlocks = LoadCurrentBlocks();
         var nextCursors = new Dictionary<string, HistoryCursor>(
             cursors,
             StringComparer.OrdinalIgnoreCase);
@@ -149,12 +151,15 @@ public sealed class WindowsBrowserHistoryCollector
                         row.Url,
                         occurredAt);
 
+                    var blockedByCurrentPolicy = currentBlocks.TryGetValue(profile.Family, out var rules) &&
+                        rules.Any(rule => MatchesDomainRule(rule, domain));
+
                     events.Add(new BrowserEvent(
                         eventId,
                         "navigation_committed",
                         occurredAt,
                         domain,
-                        "observed",
+                        blockedByCurrentPolicy ? "blocked" : "observed",
                         policyVersion,
                         browserVersions.GetValueOrDefault(profile.Family, "unknown"),
                         profile.UserName,
@@ -171,7 +176,9 @@ public sealed class WindowsBrowserHistoryCollector
                         profile.ProfileId,
                         "history",
                         row.ActiveSeconds,
-                        "browser_history",
+                        blockedByCurrentPolicy
+                            ? "history_matches_current_block_policy"
+                            : "browser_history",
                         WindowsSessionUsers.DnsHostName));
 
                     if (IsAfter(row.TimeValue, row.VisitId, cursor))
@@ -490,6 +497,117 @@ public sealed class WindowsBrowserHistoryCollector
 
     private static bool IsAfter(long time, long id, HistoryCursor cursor) =>
         time > cursor.VisitTime || (time == cursor.VisitTime && id > cursor.VisitId);
+
+    private static Dictionary<string, HashSet<string>> LoadCurrentBlocks()
+    {
+        var result = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["chrome"] = @"SOFTWARE\Policies\Google\Chrome\URLBlocklist",
+            ["edge"] = @"SOFTWARE\Policies\Microsoft\Edge\URLBlocklist",
+            ["brave"] = @"SOFTWARE\Policies\BraveSoftware\Brave-Browser\URLBlocklist",
+            ["vivaldi"] = @"SOFTWARE\Policies\Vivaldi\URLBlocklist",
+            ["opera"] = @"SOFTWARE\Policies\Opera\URLBlocklist"
+        };
+
+        foreach (var item in paths)
+        {
+            var rules = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                using var baseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+                using var key = baseKey.OpenSubKey(item.Value);
+                if (key is not null)
+                {
+                    foreach (var name in key.GetValueNames())
+                    {
+                        if (key.GetValue(name) is string value && !string.IsNullOrWhiteSpace(value))
+                            rules.Add(value);
+                    }
+                }
+            }
+            catch
+            {
+                // A history read must remain best-effort if policy registry access fails.
+            }
+
+            rules.UnionWith(LoadManagedHosts());
+            result[item.Key] = rules;
+        }
+
+        return result;
+    }
+
+    private static HashSet<string> LoadManagedHosts()
+    {
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var path = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.System),
+            "drivers",
+            "etc",
+            "hosts");
+
+        try
+        {
+            if (!File.Exists(path))
+                return result;
+
+            var inManagedBlock = false;
+            foreach (var rawLine in File.ReadLines(path))
+            {
+                var line = rawLine.Trim();
+                if (line.Equals("# iWebIT Web Control category blocks - BEGIN", StringComparison.Ordinal))
+                {
+                    inManagedBlock = true;
+                    continue;
+                }
+
+                if (line.Equals("# iWebIT Web Control category blocks - END", StringComparison.Ordinal))
+                {
+                    inManagedBlock = false;
+                    continue;
+                }
+
+                if (!inManagedBlock || line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal))
+                    continue;
+
+                var parts = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length >= 2 && parts[0] == "0.0.0.0")
+                    result.Add(parts[1].TrimEnd('.'));
+            }
+        }
+        catch
+        {
+            // A history read must remain best-effort if hosts access fails.
+        }
+
+        return result;
+    }
+
+    private static bool MatchesDomainRule(string rawRule, string domain)
+    {
+        if (string.IsNullOrWhiteSpace(rawRule))
+            return false;
+
+        var rule = rawRule.Trim();
+        if (rule.Contains("://", StringComparison.Ordinal) &&
+            Uri.TryCreate(rule, UriKind.Absolute, out var uri))
+        {
+            rule = uri.Host;
+        }
+
+        var slash = rule.IndexOf('/');
+        if (slash >= 0)
+            rule = rule[..slash];
+
+        rule = rule
+            .Replace("[*.]", string.Empty, StringComparison.Ordinal)
+            .TrimStart('*', '.')
+            .TrimEnd('.');
+
+        return domain.Equals(rule, StringComparison.OrdinalIgnoreCase) ||
+               domain.EndsWith("." + rule, StringComparison.OrdinalIgnoreCase);
+    }
 
     private static string NormalizePath(string path) =>
         Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar).ToLowerInvariant();
