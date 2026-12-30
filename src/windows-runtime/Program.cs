@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using System.Security.Cryptography;
 using System.Text;
 using iWebIT.WebControl.AgentClient;
+using AgentApiClient = iWebIT.WebControl.AgentClient.AgentClient;
 using iWebIT.WebControl.WindowsEnrollment;
 
 namespace iWebIT.WebControl.WindowsRuntime;
@@ -83,7 +84,7 @@ public static class Program
                 architecture,
                 CreateInstallationId(architecture));
 
-            using var client = new AgentClient();
+            using var client = new AgentApiClient();
             var result = await client.EnrollAsync(request);
             if (string.IsNullOrWhiteSpace(result.CompanyId) ||
                 string.IsNullOrWhiteSpace(result.DeviceId) ||
