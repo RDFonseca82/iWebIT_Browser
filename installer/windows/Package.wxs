@@ -11,7 +11,7 @@
     <MediaTemplate EmbedCab="yes" />
 
     <Property Id="IDSYNC" Secure="yes" Hidden="yes" />
-    <Condition Message="Introduza um IDSync válido da empresa para instalar o iWebIT Web Control.">Installed OR IDSYNC</Condition>
+    <Launch Condition="Installed OR IDSYNC" Message="Introduza um IDSync válido da empresa para instalar o iWebIT Web Control." />
 
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="iWebIT">
