@@ -1,5 +1,29 @@
 # Atualizações seguras
 
+## MSI do Web Control para Windows
+
+O serviço Windows verifica a release estável no arranque e depois aproximadamente
+a cada cinco minutos. Todos os agentes x64 registados recebem a mesma versão
+estável, quando for mais recente que a versão do executável local.
+
+- A publicação de uma tag `web-control-vX.Y.Z` cria o MSI oficial no repositório
+  `RDFonseca82/iWebIT_Browser`. As builds de validação e as pré-releases ficam
+  fora do feed automático.
+- O feed continua em `agent.iwebit.app`. A API confirma o registo do equipamento,
+  lê a release oficial e apenas disponibiliza o MSI x64 com o nome da versão e o
+  SHA-256 registado pelo GitHub. Tanto a API como o agente validam o hash antes da
+  instalação. Nesta fase o MSI é distribuído sem assinatura Authenticode.
+- O Windows Installer instala em modo silencioso, sem reiniciar o computador.
+  Uma atualização conserva o registo, a política e os dados locais. O instalador
+  faz rollback se a transação de instalação falhar.
+- O MSI da primeira versão com o atualizador deve ser instalado uma vez nos
+  equipamentos com versões anteriores. A deteção dos próximos MSIs é automática.
+- A configuração `BROWSER_MSI_AUTO_UPDATE=false` no Agent API pausa a distribuição
+  para todos os agentes. A consulta de updates volta a indicar a versão instalada
+  para cada equipamento, mesmo durante a pausa.
+
+## Contrato de atualizações assinadas preexistente
+
 As atualizações do Secure Browser são negociadas exclusivamente com:
 
 `https://agent.iwebit.app/browser/v1/update`

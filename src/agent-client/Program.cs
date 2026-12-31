@@ -153,12 +153,15 @@ public sealed class AgentClient
         string channel,
         string currentVersion,
         string component = "chromium",
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? format = null)
     {
         RequireCredential(deviceId, nameof(deviceId));
         RequireCredential(syncToken, nameof(syncToken));
 
         var query = $"component={Uri.EscapeDataString(component)}&channel={Uri.EscapeDataString(channel)}&version={Uri.EscapeDataString(currentVersion)}";
+        if (format is not null)
+            query += $"&format={Uri.EscapeDataString(format)}";
         using var request = new HttpRequestMessage(
             HttpMethod.Get,
             $"{AgentEndpoints.ApiPrefix}/update?{query}");
@@ -448,4 +451,5 @@ public sealed record UpdateResponse(
     [property: JsonPropertyName("packageUrl")] string? PackageUrl,
     [property: JsonPropertyName("sha256")] string? Sha256,
     [property: JsonPropertyName("signature")] string? Signature,
-    [property: JsonPropertyName("releasedAt")] DateTimeOffset? ReleasedAt);
+    [property: JsonPropertyName("releasedAt")] DateTimeOffset? ReleasedAt,
+    [property: JsonPropertyName("size")] long? Size = null);

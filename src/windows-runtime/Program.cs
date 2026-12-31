@@ -41,6 +41,7 @@ public static class Program
         builder.Services.AddHostedService<RuntimeWorker>();
         builder.Services.AddHostedService<TelemetryPipeWorker>();
         builder.Services.AddHostedService<BrowserHistoryWorker>();
+        builder.Services.AddHostedService<WebControlUpdateWorker>();
 
         using var host = builder.Build();
         var logger = host.Services.GetRequiredService<ILoggerFactory>()
@@ -66,14 +67,25 @@ public static class Program
     private static async Task<int> EnrollAsync(string[] args)
     {
         var idSync = ReadOption(args, "--idsync");
-        if (string.IsNullOrWhiteSpace(idSync))
-        {
-            ShowEnrollmentError("O IDSync é obrigatório.");
-            return 20;
-        }
 
         try
         {
+            var store = new EnrollmentStateStore();
+            if (args.Contains("--keep-enrollment", StringComparer.OrdinalIgnoreCase)
+                && store.Load() is { } existing
+                && !string.IsNullOrWhiteSpace(existing.CompanyId)
+                && !string.IsNullOrWhiteSpace(existing.DeviceId)
+                && !string.IsNullOrWhiteSpace(existing.SyncToken))
+            {
+                return 0;
+            }
+
+            if (string.IsNullOrWhiteSpace(idSync))
+            {
+                ShowEnrollmentError("O IDSync é obrigatório quando ainda não existe um registo válido.");
+                return 20;
+            }
+
             var architecture = Environment.Is64BitOperatingSystem ? "x64" : "x86";
             var request = new EnrollmentRequest(
                 idSync,
@@ -94,7 +106,6 @@ public static class Program
                 return 20;
             }
 
-            var store = new EnrollmentStateStore();
             store.Save(new EnrollmentState(
                 result.CompanyId,
                 result.DeviceId,

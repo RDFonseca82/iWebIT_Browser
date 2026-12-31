@@ -7,11 +7,11 @@
       Scope="perMachine">
 
     <SummaryInformation Description="iWebIT Web Control Agent" Manufacturer="iWebIT" />
-    <MajorUpgrade DowngradeErrorMessage="Já está instalada uma versão mais recente do iWebIT Web Control." />
+    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="Já está instalada uma versão mais recente do iWebIT Web Control." />
     <MediaTemplate EmbedCab="yes" />
 
     <Property Id="IDSYNC" Secure="yes" Hidden="yes" />
-    <Launch Condition="REMOVE OR IDSYNC OR UILevel &gt;= 5" Message="Introduza um IDSync válido da empresa para instalar o iWebIT Web Control." />
+    <Launch Condition="Installed OR WIX_UPGRADE_DETECTED OR IDSYNC OR UILevel &gt;= 5" Message="Introduza um IDSync válido da empresa para instalar o iWebIT Web Control." />
 
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="iWebIT">
@@ -54,6 +54,15 @@
         Impersonate="no"
         Return="check" />
 
+    <CustomAction
+        Id="KeepWebControlEnrollment"
+        FileRef="WebControlRuntimeExe"
+        ExeCommand="enroll --keep-enrollment --idsync &quot;[IDSYNC]&quot; --ui-level [UILevel]"
+        Execute="deferred"
+        HideTarget="yes"
+        Impersonate="no"
+        Return="check" />
+
     <UI>
       <Dialog Id="IdSyncDlg" Width="370" Height="270" Title="iWebIT Web Control — Configuração">
         <Control Id="Title" Type="Text" X="15" Y="6" Width="340" Height="18" Transparent="yes" NoPrefix="yes" Text="Associar este computador à empresa" />
@@ -71,8 +80,8 @@
           <Publish Event="SpawnDialog" Value="CancelDlg" Condition="1" />
         </Control>
       </Dialog>
-      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="IdSyncDlg" Condition="NOT IDSYNC AND NOT REMOVE" />
-      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Condition="IDSYNC OR REMOVE" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="IdSyncDlg" Condition="NOT IDSYNC AND NOT Installed AND NOT WIX_UPGRADE_DETECTED" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Condition="IDSYNC OR Installed OR WIX_UPGRADE_DETECTED" />
     </UI>
 
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
@@ -81,7 +90,11 @@
       <Custom
           Action="EnrollWebControl"
           After="InstallServices"
-          Condition="IDSYNC AND NOT REMOVE" />
+          Condition="IDSYNC AND NOT Installed AND NOT WIX_UPGRADE_DETECTED AND NOT REMOVE" />
+      <Custom
+          Action="KeepWebControlEnrollment"
+          After="EnrollWebControl"
+          Condition="WIX_UPGRADE_DETECTED AND NOT REMOVE" />
     </InstallExecuteSequence>
 
   </Package>

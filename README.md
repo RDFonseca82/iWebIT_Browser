@@ -58,7 +58,7 @@ O agente não deve recolher:
 - cookies;
 - dados de cartões.
 
-O Web Control não substitui as atualizações de segurança dos browsers. Chrome, Edge, Firefox e os restantes browsers continuam a atualizar-se pelos próprios canais dos fornecedores. As atualizações próprias da iWebIT são verificadas por assinatura, hash e origem autorizada.
+Chrome, Edge, Firefox e os restantes browsers continuam a atualizar-se pelos próprios canais dos fornecedores. O Web Control recebe o MSI x64 pelo Agent API, que aceita apenas a release oficial e valida o digest publicado pelo GitHub.
 
 ## Arquitetura
 
@@ -91,8 +91,8 @@ Os agentes Windows existentes, os seus heartbeats e os seus scripts permanecem s
 - as atualizações de segurança dos browsers permanecem sob responsabilidade dos canais oficiais de cada fornecedor;
 - o MSI do Web Control é atualizado pelo canal iWebIT;
 - as extensões são opcionais e, quando usadas, podem ser instaladas manualmente pelo portal;
-- nenhum pacote é instalado sem validação de origem, hash e assinatura;
-- um update com falha de integridade ou health check deve fazer rollback;
+- o MSI só é instalado após validação da origem, da versão e do SHA-256. A primeira fase funciona sem assinatura Authenticode;
+- a instalação mantém o registo da máquina e usa o rollback do Windows Installer se a transação falhar;
 - a instalação deve ficar bloqueada sem enrollment IDSync válido.
 
 ## Desenvolvimento

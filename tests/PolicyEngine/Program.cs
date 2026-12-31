@@ -219,6 +219,16 @@ try
             HashAlgorithmName.SHA256,
             RSASignaturePadding.Pkcs1));
 
+    using (var publishedPackage = File.OpenRead(updatePath))
+    {
+        if (!UpdateVerifier.VerifySha256(publishedPackage, packageHash))
+            throw new InvalidOperationException("The released MSI digest must match the package.");
+    }
+    using (var damagedPackage = new MemoryStream(new byte[] { 0, 1, 2 }))
+    {
+        if (UpdateVerifier.VerifySha256(damagedPackage, packageHash))
+            throw new InvalidOperationException("A modified MSI must not pass the update integrity check.");
+    }
     var verified = UpdateVerifier.VerifyFile(
         updatePath,
         packageHash,

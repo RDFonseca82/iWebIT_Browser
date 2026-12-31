@@ -8,6 +8,15 @@ public sealed record UpdateVerificationResult(
 
 public static class UpdateVerifier
 {
+    public static bool VerifySha256(Stream package, string expectedSha256)
+    {
+        if (expectedSha256.Length != 64 || !expectedSha256.All(Uri.IsHexDigit))
+            return false;
+
+        return CryptographicOperations.FixedTimeEquals(
+            Convert.FromHexString(expectedSha256), SHA256.HashData(package));
+    }
+
     public static bool IsAllowedPackageUrl(string? packageUrl)
     {
         if (!Uri.TryCreate(packageUrl, UriKind.Absolute, out var uri))
