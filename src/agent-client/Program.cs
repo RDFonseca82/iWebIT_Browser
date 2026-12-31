@@ -94,20 +94,45 @@ public sealed class AgentClient
         return await DeserializeRequiredAsync<PolicyResponse>(response, cancellationToken);
     }
 
-    public async Task<RefreshTokenResponse> RefreshTokenAsync(
+    public Task<RefreshTokenResponse> RefreshTokenAsync(
         string deviceId,
         string syncToken,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? recoveryCredential = null,
+        string? agentVersion = null)
+    {
+        RequireCredential(syncToken, nameof(syncToken));
+        return RequestTokenAsync(deviceId, new("Bearer", syncToken), recoveryCredential, agentVersion, cancellationToken);
+    }
+
+    public Task<RefreshTokenResponse> RecoverTokenAsync(
+        string deviceId,
+        string recoveryCredential,
+        CancellationToken cancellationToken = default,
+        string? agentVersion = null)
+    {
+        RequireCredential(recoveryCredential, nameof(recoveryCredential));
+        return RequestTokenAsync(deviceId, new("Device", recoveryCredential), null, agentVersion, cancellationToken);
+    }
+
+    private async Task<RefreshTokenResponse> RequestTokenAsync(
+        string deviceId,
+        AuthenticationHeaderValue authorization,
+        string? recoveryCredential,
+        string? agentVersion,
+        CancellationToken cancellationToken)
     {
         RequireCredential(deviceId, nameof(deviceId));
-        RequireCredential(syncToken, nameof(syncToken));
-
         using var request = new HttpRequestMessage(
             HttpMethod.Post,
             $"{AgentEndpoints.ApiPrefix}/refresh");
 
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", syncToken);
+        request.Headers.Authorization = authorization;
         request.Headers.Add("X-iWebIT-Device-Id", deviceId);
+        if (agentVersion is not null)
+            request.Headers.Add("X-iWebIT-Agent-Version", agentVersion);
+        if (recoveryCredential is not null)
+            request.Content = JsonContent(new { recoveryCredential });
 
         using var response = await SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
@@ -116,7 +141,10 @@ public sealed class AgentClient
             "Token de sincronização renovado: HTTP {StatusCode}.",
             (int)response.StatusCode);
 
-        return await DeserializeRequiredAsync<RefreshTokenResponse>(response, cancellationToken);
+        var result = await DeserializeRequiredAsync<RefreshTokenResponse>(response, cancellationToken);
+        if (!result.Success || string.IsNullOrWhiteSpace(result.SyncToken) || result.ExpiresInSeconds <= 0)
+            throw new InvalidDataException("Resposta inválida ao renovar o token Web Control.");
+        return result;
     }
 
     public async Task SendEventsAsync(
@@ -393,7 +421,8 @@ public sealed record EnrollmentRequest(
     [property: JsonPropertyName("operatingSystemVersion")] string OperatingSystemVersion,
     [property: JsonPropertyName("browserVersion")] string BrowserVersion,
     [property: JsonPropertyName("architecture")] string Architecture,
-    [property: JsonPropertyName("installationId")] string InstallationId);
+    [property: JsonPropertyName("installationId")] string InstallationId,
+    [property: JsonPropertyName("recoveryCredential")] string? RecoveryCredential = null);
 
 public sealed record EnrollmentResponse(
     [property: JsonPropertyName("enrolled")] bool Enrolled,
@@ -415,7 +444,8 @@ public sealed record PolicyResponse(
 public sealed record RefreshTokenResponse(
     [property: JsonPropertyName("success")] bool Success,
     [property: JsonPropertyName("syncToken")] string SyncToken,
-    [property: JsonPropertyName("expiresInSeconds")] int ExpiresInSeconds);
+    [property: JsonPropertyName("expiresInSeconds")] int ExpiresInSeconds,
+    [property: JsonPropertyName("recoveryReady")] bool RecoveryReady = false);
 
 public sealed record BrowserEvent(
     [property: JsonPropertyName("eventId")] string EventId,

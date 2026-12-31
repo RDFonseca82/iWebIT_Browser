@@ -4,7 +4,6 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text.Json;
 using iWebIT.WebControl.AgentClient;
-using iWebIT.WebControl.WindowsEnrollment;
 using iWebIT.WebControl.BrowserDiscovery;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -33,17 +32,17 @@ public sealed class TelemetryPipeWorker : BackgroundService
         };
 
     private readonly AgentApiClient _agentClient;
-    private readonly EnrollmentStateStore _enrollmentStore;
+    private readonly DeviceSession _sessions;
     private readonly TelemetryEventQueue _queue;
     private readonly ILogger<TelemetryPipeWorker> _logger;
 
     public TelemetryPipeWorker(
         AgentApiClient agentClient,
-        EnrollmentStateStore enrollmentStore,
+        DeviceSession sessions,
         ILogger<TelemetryPipeWorker> logger)
     {
         _agentClient = agentClient;
-        _enrollmentStore = enrollmentStore;
+        _sessions = sessions;
         _queue = new TelemetryEventQueue(capacity: 4096);
         _logger = logger;
     }
@@ -153,25 +152,15 @@ public sealed class TelemetryPipeWorker : BackgroundService
         if (batch.Count == 0)
             return;
 
-        EnrollmentState? state;
         try
         {
-            state = _enrollmentStore.Load();
-        }
-        catch (Exception exception)
-        {
-            _logger.LogWarning(exception, "Não foi possível ler o enrollment para enviar telemetria.");
-            return;
-        }
+            var state = await _sessions.GetAsync(cancellationToken);
+            if (state is null)
+            {
+                _logger.LogWarning("Telemetria mantida localmente: não existe enrollment válido.");
+                return;
+            }
 
-        if (state is null)
-        {
-            _logger.LogWarning("Telemetria mantida localmente: não existe enrollment válido.");
-            return;
-        }
-
-        try
-        {
             _logger.LogInformation(
                 "Envio de telemetria iniciado: Events={EventCount}, DeviceId={DeviceId}, Types={EventTypes}.",
                 batch.Count,

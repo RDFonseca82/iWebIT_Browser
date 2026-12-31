@@ -47,26 +47,7 @@ public sealed class EnrollmentStateStore
         using var mutex = AcquireMutex();
         try
         {
-            var plaintext = JsonSerializer.SerializeToUtf8Bytes(state, JsonOptions);
-            try
-            {
-                var protectedBytes = ProtectedData.Protect(
-                    plaintext,
-                    Entropy,
-                    DataProtectionScope.LocalMachine);
-
-                var directory = Path.GetDirectoryName(StatePath);
-                if (string.IsNullOrWhiteSpace(directory))
-                    throw new InvalidOperationException("Caminho de enrollment inválido.");
-
-                Directory.CreateDirectory(directory);
-                File.WriteAllBytes(StatePath, protectedBytes);
-                CryptographicOperations.ZeroMemory(protectedBytes);
-            }
-            finally
-            {
-                CryptographicOperations.ZeroMemory(plaintext);
-            }
+            WriteState(state);
         }
         finally
         {
@@ -79,32 +60,57 @@ public sealed class EnrollmentStateStore
         using var mutex = AcquireMutex();
         try
         {
-            if (!File.Exists(StatePath))
+            return ReadState();
+        }
+        finally
+        {
+            mutex.ReleaseMutex();
+        }
+    }
+
+    public EnrollmentState? UpdateSyncToken(EnrollmentState expected, string syncToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(syncToken);
+        using var mutex = AcquireMutex();
+        try
+        {
+            var current = ReadState();
+            if (current is null || current != expected)
                 return null;
 
-            var protectedBytes = File.ReadAllBytes(StatePath);
+            var updated = current with { SyncToken = syncToken };
+            WriteState(updated);
+            return updated;
+        }
+        finally
+        {
+            mutex.ReleaseMutex();
+        }
+    }
+
+    private void WriteState(EnrollmentState state)
+    {
+        var plaintext = JsonSerializer.SerializeToUtf8Bytes(state, JsonOptions);
+        try
+        {
+            var protectedBytes = ProtectedData.Protect(plaintext, Entropy, DataProtectionScope.LocalMachine);
             try
             {
-                var plaintext = ProtectedData.Unprotect(
-                    protectedBytes,
-                    Entropy,
-                    DataProtectionScope.LocalMachine);
+                var directory = Path.GetDirectoryName(StatePath);
+                if (string.IsNullOrWhiteSpace(directory))
+                    throw new InvalidOperationException("Caminho de enrollment inválido.");
 
+                Directory.CreateDirectory(directory);
+                var temporary = StatePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
                 try
                 {
-                    return JsonSerializer.Deserialize<EnrollmentState>(plaintext, JsonOptions)
-                        ?? throw new InvalidDataException("Estado de enrollment vazio.");
+                    File.WriteAllBytes(temporary, protectedBytes);
+                    File.Move(temporary, StatePath, overwrite: true);
                 }
                 finally
                 {
-                    CryptographicOperations.ZeroMemory(plaintext);
+                    File.Delete(temporary);
                 }
-            }
-            catch (CryptographicException exception)
-            {
-                throw new InvalidDataException(
-                    "O estado de enrollment não pode ser validado pelo Windows.",
-                    exception);
             }
             finally
             {
@@ -113,7 +119,36 @@ public sealed class EnrollmentStateStore
         }
         finally
         {
-            mutex.ReleaseMutex();
+            CryptographicOperations.ZeroMemory(plaintext);
+        }
+    }
+
+    private EnrollmentState? ReadState()
+    {
+        if (!File.Exists(StatePath))
+            return null;
+
+        var protectedBytes = File.ReadAllBytes(StatePath);
+        try
+        {
+            var plaintext = ProtectedData.Unprotect(protectedBytes, Entropy, DataProtectionScope.LocalMachine);
+            try
+            {
+                return JsonSerializer.Deserialize<EnrollmentState>(plaintext, JsonOptions)
+                    ?? throw new InvalidDataException("Estado de enrollment vazio.");
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(plaintext);
+            }
+        }
+        catch (CryptographicException exception)
+        {
+            throw new InvalidDataException("O estado de enrollment não pode ser validado pelo Windows.", exception);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(protectedBytes);
         }
     }
 

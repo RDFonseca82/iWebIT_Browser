@@ -19,13 +19,13 @@ public sealed class WebControlUpdateWorker : BackgroundService
     // This directory belongs to LocalSystem and cannot be written by a desktop user.
     private static readonly string UpdateDirectory = Path.Combine(
         Environment.SystemDirectory, "config", "systemprofile", "AppData", "Local", "iWebIT-WebControl-Updates");
-    private readonly EnrollmentStateStore _enrollment;
+    private readonly DeviceSession _sessions;
     private readonly ILogger<WebControlUpdateWorker> _logger;
     private readonly HttpClient _http = new(new HttpClientHandler { AllowAutoRedirect = false });
 
-    public WebControlUpdateWorker(EnrollmentStateStore enrollment, ILogger<WebControlUpdateWorker> logger)
+    public WebControlUpdateWorker(DeviceSession sessions, ILogger<WebControlUpdateWorker> logger)
     {
-        _enrollment = enrollment;
+        _sessions = sessions;
         _logger = logger;
     }
 
@@ -64,7 +64,7 @@ public sealed class WebControlUpdateWorker : BackgroundService
     [SupportedOSPlatform("windows")]
     private async Task CheckAsync(AgentApiClient client, string installed, CancellationToken cancellationToken)
     {
-        var state = _enrollment.Load();
+        var state = await _sessions.GetAsync(cancellationToken);
         if (state is null)
             return;
 

@@ -22,6 +22,29 @@ estável, quando for mais recente que a versão do executável local.
   para todos os agentes. A consulta de updates volta a indicar a versão instalada
   para cada equipamento, mesmo durante a pausa.
 
+## Recuperação da ligação após suspensão ou encerramento
+
+O token de acesso é válido durante 15 minutos. A partir do agente 0.1.44, cada
+instalação pode registar uma credencial de recuperação própria. A credencial
+fica protegida pelo Windows no perfil do serviço e a API guarda apenas o
+SHA-256 no registo do equipamento.
+
+1. Aplique `20261231_web_control_device_recovery.sql` na base SQL Server iWebIT.
+2. Publique a versão correspondente do Agent API.
+3. Atualize os agentes. Os equipamentos que ainda têm uma sessão válida registam
+   a credencial durante a renovação normal. Os registos novos fazem-no ao validar
+   o IDSync.
+
+Ao arrancar ou retomar a sincronização, o agente tenta renovar o token.
+Quando a API devolve 401, o agente usa a credencial do equipamento para pedir
+um novo token em `/browser/v1/refresh`. As políticas, o inventário e as
+atualizações passam a partilhar a sessão recuperada. A credencial só funciona
+para um equipamento ativo de uma empresa ativa, e fica invalidada quando esse
+equipamento é registado de novo com uma credencial diferente.
+
+Se uma instalação perdeu a sessão antes de registar uma credencial de
+recuperação, é necessário validar o registo uma vez com o IDSync.
+
 ## Contrato de atualizações assinadas preexistente
 
 As atualizações do Secure Browser são negociadas exclusivamente com:

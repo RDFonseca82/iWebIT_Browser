@@ -32,6 +32,8 @@ public static class Program
 
         builder.Services.AddSingleton<iWebIT.WebControl.AgentClient.AgentClient>();
         builder.Services.AddSingleton<iWebIT.WebControl.WindowsEnrollment.EnrollmentStateStore>();
+        builder.Services.AddSingleton<DeviceRecoveryStore>();
+        builder.Services.AddSingleton<DeviceSession>();
         builder.Services.AddSingleton<PolicyCacheStore>();
         builder.Services.AddSingleton<WindowsCategoryHostsBlocker>();
         builder.Services.AddSingleton<WindowsNativeBrowserPolicyApplier>();
@@ -71,7 +73,8 @@ public static class Program
         try
         {
             var store = new EnrollmentStateStore();
-            if (args.Contains("--keep-enrollment", StringComparer.OrdinalIgnoreCase)
+            if (string.IsNullOrWhiteSpace(idSync)
+                && args.Contains("--keep-enrollment", StringComparer.OrdinalIgnoreCase)
                 && store.Load() is { } existing
                 && !string.IsNullOrWhiteSpace(existing.CompanyId)
                 && !string.IsNullOrWhiteSpace(existing.DeviceId)
@@ -86,6 +89,7 @@ public static class Program
                 return 20;
             }
 
+            var recoveryCredential = DeviceRecoveryStore.CreateCredential();
             var architecture = Environment.Is64BitOperatingSystem ? "x64" : "x86";
             var request = new EnrollmentRequest(
                 idSync,
@@ -94,7 +98,8 @@ public static class Program
                 Environment.OSVersion.VersionString,
                 typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.1.0",
                 architecture,
-                CreateInstallationId(architecture));
+                CreateInstallationId(architecture),
+                recoveryCredential);
 
             var client = new AgentApiClient();
             var result = await client.EnrollAsync(request);
@@ -106,14 +111,16 @@ public static class Program
                 return 20;
             }
 
-            store.Save(new EnrollmentState(
+            var state = new EnrollmentState(
                 result.CompanyId,
                 result.DeviceId,
                 result.SyncToken,
                 result.PolicyVersion,
                 DateTimeOffset.UtcNow,
                 request.InstallationId,
-                request.BrowserVersion));
+                request.BrowserVersion);
+            new DeviceRecoveryStore().Save(state, recoveryCredential);
+            store.Save(state);
 
             return 0;
         }

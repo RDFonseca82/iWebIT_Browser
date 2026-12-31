@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Versão semântica do Web Control (ex.: 0.1.43)"
+        description: "Versão semântica do Web Control (ex.: 0.1.44)"
         required: true
-        default: "0.1.43"
+        default: "0.1.44"
         type: string
   push:
     branches:
@@ -45,7 +45,7 @@ jobs:
             $version = if ($env:REF_NAME -match '^web-control-v') {
               $env:REF_NAME -replace '^web-control-v', ''
             } else {
-              '0.1.43'
+              '0.1.44'
             }
           }
           if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
@@ -60,6 +60,9 @@ jobs:
 
       - name: Validate update integrity checks
         run: dotnet run --project tests/PolicyEngine/PolicyEngine.Tests.csproj --configuration Release
+
+      - name: Validate device session recovery
+        run: dotnet run --project tests/DeviceRecovery/DeviceRecovery.Tests.csproj --configuration Release
 
       - name: Build MSI
         shell: pwsh

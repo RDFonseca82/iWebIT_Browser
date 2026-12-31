@@ -16,7 +16,7 @@ public sealed class RuntimeWorker : BackgroundService
     private static readonly TimeSpan DefaultSync = TimeSpan.FromMinutes(15);
 
     private readonly AgentApiClient _agentClient;
-    private readonly EnrollmentStateStore _enrollmentStore;
+    private readonly DeviceSession _sessions;
     private readonly PolicyCacheStore _cacheStore;
     private readonly ILogger<RuntimeWorker> _logger;
     private readonly WindowsBrowserDiscovery _browserDiscovery;
@@ -24,14 +24,14 @@ public sealed class RuntimeWorker : BackgroundService
 
     public RuntimeWorker(
         AgentApiClient agentClient,
-        EnrollmentStateStore enrollmentStore,
+        DeviceSession sessions,
         PolicyCacheStore cacheStore,
         ILogger<RuntimeWorker> logger,
         WindowsBrowserDiscovery browserDiscovery,
         WindowsNativeBrowserPolicyApplier policyApplier)
     {
         _agentClient = agentClient;
-        _enrollmentStore = enrollmentStore;
+        _sessions = sessions;
         _cacheStore = cacheStore;
         _logger = logger;
         _browserDiscovery = browserDiscovery;
@@ -51,45 +51,15 @@ public sealed class RuntimeWorker : BackgroundService
         CancellationToken cancellationToken)
     {
         _logger.LogInformation("Início do ciclo de sincronização Web Control.");
-        EnrollmentState? state;
-
+        EnrollmentState? state = null;
         try
         {
-            state = _enrollmentStore.Load();
-        }
-        catch (Exception exception)
-        {
-            _logger.LogError(
-                exception,
-                "O estado de enrollment não pode ser lido. O runtime permanece bloqueado.");
-            return FailureRetry;
-        }
-
-        if (state is null)
-        {
-            _logger.LogError(
-                "Não existe enrollment válido. O runtime permanece bloqueado até o MSI concluir o enrollment.");
-            return FailureRetry;
-        }
-
-        _logger.LogInformation(
-            "Enrollment carregado. DeviceId={DeviceId}, PolicyVersion={PolicyVersion}.",
-            state.DeviceId,
-            state.PolicyVersion);
-
-        try
-        {
-            var refreshed = await _agentClient.RefreshTokenAsync(
-                state.DeviceId,
-                state.SyncToken,
-                cancellationToken);
-
-            state = state with { SyncToken = refreshed.SyncToken };
-            _enrollmentStore.Save(state);
-
-            _logger.LogInformation(
-                "Token de sincronização renovado. Expira em {ExpiresInSeconds} segundos.",
-                refreshed.ExpiresInSeconds);
+            state = await _sessions.GetAsync(cancellationToken);
+            if (state is null)
+            {
+                _logger.LogWarning("A sincronização aguarda um registo válido do Web Control.");
+                return FailureRetry;
+            }
 
             var response = await _agentClient.GetPolicyAsync(
                 state.DeviceId,
@@ -154,7 +124,7 @@ public sealed class RuntimeWorker : BackgroundService
         {
             throw;
         }
-        catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.NotFound)
+        catch (HttpRequestException exception) when (state is not null && exception.StatusCode == HttpStatusCode.NotFound)
         {
             _logger.LogInformation(
                 "Ainda não existem políticas Web Control configuradas. O runtime continua operacional e vai enviar o inventário.");
@@ -165,8 +135,9 @@ public sealed class RuntimeWorker : BackgroundService
         {
             _logger.LogWarning(
                 exception,
-                "Não foi possível sincronizar a política. A cache local mantém-se ativa; o inventário continua a ser tentado.");
-            await ReportInventoryBestEffortAsync(state, state.PolicyVersion, cancellationToken);
+                "Não foi possível sincronizar a política. A cache local mantém-se ativa.");
+            if (state is not null)
+                await ReportInventoryBestEffortAsync(state, state.PolicyVersion, cancellationToken);
             return FailureRetry;
         }
     }

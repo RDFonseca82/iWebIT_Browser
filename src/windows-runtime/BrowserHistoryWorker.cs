@@ -1,6 +1,5 @@
 using AgentApiClient = iWebIT.WebControl.AgentClient.AgentClient;
 using iWebIT.WebControl.AgentClient;
-using iWebIT.WebControl.WindowsEnrollment;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -12,20 +11,20 @@ public sealed class BrowserHistoryWorker : BackgroundService
     private const int SendBatchSize = 200;
 
     private readonly AgentApiClient _agentClient;
-    private readonly EnrollmentStateStore _enrollmentStore;
+    private readonly DeviceSession _sessions;
     private readonly HistoryCursorStore _cursorStore;
     private readonly WindowsBrowserHistoryCollector _collector;
     private readonly ILogger<BrowserHistoryWorker> _logger;
 
     public BrowserHistoryWorker(
         AgentApiClient agentClient,
-        EnrollmentStateStore enrollmentStore,
+        DeviceSession sessions,
         HistoryCursorStore cursorStore,
         WindowsBrowserHistoryCollector collector,
         ILogger<BrowserHistoryWorker> logger)
     {
         _agentClient = agentClient;
-        _enrollmentStore = enrollmentStore;
+        _sessions = sessions;
         _cursorStore = cursorStore;
         _collector = collector;
         _logger = logger;
@@ -44,20 +43,13 @@ public sealed class BrowserHistoryWorker : BackgroundService
     {
         try
         {
-            var state = _enrollmentStore.Load();
+            var state = await _sessions.GetAsync(cancellationToken);
             if (state is null)
             {
                 _logger.LogWarning(
                     "Recolha de histórico adiada: não existe enrollment válido.");
                 return;
             }
-
-            var refreshed = await _agentClient.RefreshTokenAsync(
-                state.DeviceId,
-                state.SyncToken,
-                cancellationToken);
-            state = state with { SyncToken = refreshed.SyncToken };
-            _enrollmentStore.Save(state);
 
             var result = await _collector.CollectAsync(
                 _cursorStore.Snapshot(),
